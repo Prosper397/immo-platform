@@ -12,9 +12,27 @@
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
+cp .env.example .env
 python manage.py migrate
 python manage.py runserver
 ```
+
+Le CSS Tailwind se construit dans `theme/static_src` :
+
+```powershell
+cd theme/static_src
+npm ci
+npm run build
+```
+
+## Environnement
+
+- `config.settings.dev` : développement (SQLite, email console, debug toolbar).
+- `config.settings.prod` : production (PostgreSQL, SMTP, WhiteNoise, Sentry).
+- Le module actif est choisi par `DJANGO_SETTINGS_MODULE`.
+- Ne jamais committer `.env` ; utiliser `.env.example` comme modèle.
+- PostgreSQL local optionnel : `docker compose -f docker-compose.dev.yml up -d`
+  puis `DATABASE_URL=postgres://immo:immo@127.0.0.1:5433/immo`.
 
 ## Branches
 
@@ -36,7 +54,7 @@ Exemples :
 feat(favorites): add toggle and favorites list
 refactor(views): add type hints and docstrings
 perf(orm): add select_related/prefetch_related
-test: add models/views/managers/forms tests (63 total)
+test: add models/views/managers/forms tests (70 total)
 chore: add pyproject, ruff, black, pinned requirements
 ```
 
@@ -62,17 +80,25 @@ python manage.py test
 ruff check .
 black --check .
 black .
+pip-audit -r requirements.txt
 ```
 
 - `ruff check .` doit retourner **0 avertissement**.
 - Le code est formaté avec `black` (line-length 100).
 - Les migrations sont exclues du lint/format.
+- `pip-audit` doit être lancé avant une mise en production.
+
+Avec GNU Make : `make lint`, `make format`, `make audit`, `make test`,
+`make prod-check`.
 
 ## Structure
 
-- `config/` : réglages et routage principal.
+- `config/settings/` : base/dev/prod, URLs, healthcheck.
 - `properties/` : annonces, images, favoris, formulaires, managers, services.
 - `accounts/` : authentification, profil, dashboard.
 - `contacts/` : demandes de contact.
+- `tests/` : tests transverses (healthcheck).
 - `templates/` : templates globaux (base, navbar, footer).
 - `theme/` : intégration Tailwind/daisyUI.
+- `deploy/` : Nginx + guide VPS.
+- `systemd/` : service Gunicorn.
