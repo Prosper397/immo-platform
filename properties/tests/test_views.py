@@ -1,0 +1,247 @@
+"""
+Tests des vues de l'application properties — Immo Platform
+"""
+
+from decimal import Decimal
+
+from django.contrib.auth.models import AnonymousUser, User
+from django.test import RequestFactory, TestCase
+from django.urls import reverse
+
+from properties.context_processors import unread_messages
+from properties.models import Contact, Favorite, Property
+
+
+def create_property(owner, **overrides):
+    """
+    Factory simple pour créer une annonce.
+    """
+    data = {
+        "title": "Superbe appartement à Lomé",
+        "description": "Un appartement lumineux et confortable.",
+        "transaction_type": "vente",
+        "property_type": "appartement",
+        "price": Decimal("85000"),
+        "surface": 78,
+        "rooms": 3,
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "address": "12 Rue des Fleurs",
+        "city": "Lomé",
+        "is_published": True,
+    }
+    data.update(overrides)
+    return Property.objects.create(owner=owner, **data)
+
+
+class HomeViewTests(TestCase):
+    """GET / — page d'accueil : annonces publiées."""
+
+    def test_home_page_returns_200(self) -> None:
+        response = self.client.get(reverse("properties:home"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_home_only_lists_published_properties(self) -> None:
+        owner = User.objects.create_user(username="owner1", password="s3curePass!23")
+        create_property(owner, title="Annonce Publiee")
+        create_property(owner, title="Brouillon", is_published=False)
+
+        response = self.client.get(reverse("properties:home"))
+        self.assertContains(response, "Annonce Publiee")
+        self.assertNotContains(response, "Brouillon")
+
+
+class PropertyListViewTests(TestCase):
+    """GET /annonces/ — liste avec filtres, recherche et tri."""
+
+    def test_list_returns_200(self) -> None:
+        response = self.client.get(reverse("properties:list"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_list_filters_by_city(self) -> None:
+        owner = User.objects.create_user(username="owner2", password="s3curePass!23")
+        create_property(owner, title="Annonce Lomé", city="Lomé")
+        create_property(owner, title="Annonce Cotonou", city="Cotonou")
+
+        response = self.client.get(reverse("properties:list"), {"city": "Lomé"})
+        self.assertContains(response, "Annonce Lomé")
+        self.assertNotContains(response, "Annonce Cotonou")
+
+
+class PropertyDetailViewTests(TestCase):
+    """GET/POST /annonces/<pk>/ — détail + formulaire de contact."""
+
+    def setUp(self) -> None:
+        self.owner = User.objects.create_user(username="owner3", password="s3curePass!23")
+        self.property = create_property(self.owner)
+
+    def test_detail_returns_200_for_published_property(self) -> None:
+        response = self.client.get(self.property.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+
+    def test_detail_returns_404_for_missing_property(self) -> None:
+        response = self.client.get(reverse("properties:detail", args=[9999]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_contact_form_creates_inquiry(self) -> None:
+        response = self.client.post(
+            reverse("properties:detail", args=[self.property.pk]),
+            {
+                "name": "Jean Dupont",
+                "email": "jean@example.com",
+                "phone": "2290000000",
+                "message": "Bonjour, je suis intéressé.",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            Contact.objects.filter(property=self.property, email="jean@example.com").exists()
+        )
+
+    def test_contact_form_invalid_does_not_create_inquiry(self) -> None:
+        response = self.client.post(
+            reverse("contacts:send", args=[self.property.pk]),
+            {"name": "", "email": "not-an-email", "message": ""},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Contact.objects.exists())
+
+
+class PropertyCreateViewTests(TestCase):
+    """GET/POST /annonces/nouvelle/ — création d'annonce (auth requise)."""
+
+    def test_create_requires_authentication(self) -> None:
+        response = self.client.get(reverse("properties:create"))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(reverse("accounts:login")))
+
+    def test_create_get_returns_200_for_logged_user(self) -> None:
+        self.client.force_login(
+            User.objects.create_user(username="createur", password="s3curePass!23")
+        )
+        response = self.client.get(reverse("properties:create"))
+        self.assertEqual(response.status_code, 200)
+
+
+class PropertyUpdateViewTests(TestCase):
+    """GET/PUT /annonces/<pk>/modifier/ — modification (propriétaire seul)."""
+
+    def setUp(self) -> None:
+        self.owner = User.objects.create_user(username="owner_maj", password="s3curePass!23")
+        self.property = create_property(self.owner)
+
+    def test_update_requires_authentication(self) -> None:
+        response = self.client.get(reverse("properties:update", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(reverse("accounts:login")))
+
+    def test_update_forbidden_for_non_owner(self) -> None:
+        stranger = User.objects.create_user(username="stranger_maj", password="s3curePass!23")
+        self.client.force_login(stranger)
+        response = self.client.get(reverse("properties:update", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 403)
+
+    def test_owner_can_update(self) -> None:
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("properties:update", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 200)
+
+
+class PropertyDeleteViewTests(TestCase):
+    """DELETE /annonces/<pk>/supprimer/ — suppression (propriétaire seul)."""
+
+    def setUp(self) -> None:
+        self.owner = User.objects.create_user(username="owner_del", password="s3curePass!23")
+        self.property = create_property(self.owner)
+
+    def test_delete_requires_authentication(self) -> None:
+        response = self.client.get(reverse("properties:delete", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(reverse("accounts:login")))
+
+    def test_delete_forbidden_for_non_owner(self) -> None:
+        stranger = User.objects.create_user(username="stranger_del", password="s3curePass!23")
+        self.client.force_login(stranger)
+        response = self.client.post(reverse("properties:delete", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Property.objects.filter(pk=self.property.pk).exists())
+
+    def test_owner_can_delete(self) -> None:
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse("properties:delete", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Property.objects.filter(pk=self.property.pk).exists())
+
+
+class PropertyFavoriteToggleViewTests(TestCase):
+    """POST /annonces/<pk>/favorir/ — ajout / retrait de favori."""
+
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(username="user_fav", password="s3curePass!23")
+        self.property = create_property(self.user)
+
+    def test_toggle_creates_favorite(self) -> None:
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("properties:favorite_toggle", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Favorite.objects.filter(user=self.user, property=self.property).exists())
+
+    def test_toggle_deletes_favorite_on_second_post(self) -> None:
+        Favorite.objects.create(user=self.user, property=self.property)
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("properties:favorite_toggle", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Favorite.objects.filter(user=self.user, property=self.property).exists())
+
+
+class PropertyFavoritesListViewTests(TestCase):
+    """GET /annonces/favoris/ — liste des annonces favorisées."""
+
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(username="user_fav2", password="s3curePass!23")
+        self.property = create_property(self.user, title="Villa favoritee")
+
+    def test_favorites_requires_authentication(self) -> None:
+        response = self.client.get(reverse("properties:favorites"))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(reverse("accounts:login")))
+
+    def test_favorites_list_returns_200_and_shows_property(self) -> None:
+        Favorite.objects.create(user=self.user, property=self.property)
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("properties:favorites"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Villa favoritee")
+
+
+class UnreadMessagesContextProcessorTests(TestCase):
+    """Context processor `unread_messages` — badge de messages non lus."""
+
+    def setUp(self) -> None:
+        self.owner = User.objects.create_user(username="owner4", password="s3curePass!23")
+        self.property = create_property(self.owner)
+        self.contact = Contact.objects.create(
+            property=self.property,
+            name="Jean Dupont",
+            email="jean@example.com",
+            message="Bonjour, je suis intéressé.",
+        )
+
+    def test_returns_zero_for_anonymous_user(self) -> None:
+        request = RequestFactory().get("/")
+        request.user = AnonymousUser()
+        self.assertEqual(unread_messages(request)["unread_messages_count"], 0)
+
+    def test_returns_unread_count_for_owner(self) -> None:
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("properties:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["unread_messages_count"], 1)
+
+    def test_returns_zero_when_all_messages_read(self) -> None:
+        self.contact.is_read = True
+        self.contact.save()
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("properties:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["unread_messages_count"], 0)
