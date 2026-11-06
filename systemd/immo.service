@@ -1,0 +1,32 @@
+[Unit]
+Description=Immo Platform (Gunicorn)
+Documentation=https://github.com/your-org/immo-platform
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=immo
+Group=www-data
+WorkingDirectory=/var/www/immo-platform
+EnvironmentFile=/var/www/immo-platform/.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/var/www/immo-platform/venv/bin/gunicorn --config gunicorn.conf.py config.wsgi:application
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# Durcissement
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/www/immo-platform/media /var/www/immo-platform/logs
+
+[Install]
+WantedBy=multi-user.target
