@@ -12,4 +12,8 @@ staticfiles/
 .DS_Store
 .pytest_cache/
 .ruff_cache/
+.cache/
+.coverage
+htmlcov/
+logs/
 theme/static_src/node_modules/

@@ -1,8 +1,8 @@
 """
-Configuration Django — Immo Platform
-Plateforme de location et de vente d'appartements.
+Réglages communs — Immo Platform.
 
-Tailwind CSS v4 + daisyUI via django-tailwind.
+Ce module ne doit pas être utilisé directement : choisir ``config.settings.dev``
+ou ``config.settings.prod`` via ``DJANGO_SETTINGS_MODULE``.
 """
 
 from pathlib import Path
@@ -12,20 +12,21 @@ from decouple import Csv, config
 # ==========================================================
 # CHEMINS DE BASE
 # ==========================================================
-BASE_DIR = Path(__file__).resolve().parent.parent
+# base.py → settings/ → config/ → racine du projet
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # ==========================================================
 # SÉCURITÉ
 # ==========================================================
 SECRET_KEY = config("SECRET_KEY", default="django-insecure-dev-key-change-me-in-production-xyz123")
-DEBUG = config("DEBUG", default=True, cast=bool)
+DEBUG = False
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="127.0.0.1,localhost", cast=Csv())
 
 # Origines de confiance pour le développement (CSRF)
 CSRF_TRUSTED_ORIGINS = config(
     "CSRF_TRUSTED_ORIGINS",
     default=(
-        "http://127.0.0.1:8000,http://localhost:8000," "http://127.0.0.1:8010,http://localhost:8010"
+        "http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:8010,http://localhost:8010"
     ),
     cast=Csv(),
 )
@@ -50,16 +51,11 @@ INSTALLED_APPS = [
     # Tailwind CSS v4 + daisyUI
     "tailwind",
     "theme",
-    "django_browser_reload",
     # Apps locales
     "properties",
     "accounts",
     "contacts",
 ]
-
-# Django Debug Toolbar — uniquement en développement
-if DEBUG:
-    INSTALLED_APPS += ["debug_toolbar"]
 
 # ==========================================================
 # MIDDLEWARE
@@ -74,12 +70,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "django_browser_reload.middleware.BrowserReloadMiddleware",
 ]
-
-# Debug Toolbar en tête de pile, uniquement en développement
-if DEBUG:
-    MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
 
 # ==========================================================
 # URLS & WSGI
@@ -110,16 +101,6 @@ TEMPLATES = [
 ]
 
 # ==========================================================
-# BASE DE DONNÉES
-# ==========================================================
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
-
-# ==========================================================
 # VALIDATION DES MOTS DE PASSE
 # ==========================================================
 AUTH_PASSWORD_VALIDATORS = [
@@ -138,7 +119,6 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = "fr-fr"
 TIME_ZONE = "Africa/Lome"
 USE_I18N = True
-USE_L10N = True
 USE_TZ = True
 
 LOCALE_PATHS = [BASE_DIR / "locale"]
@@ -168,6 +148,7 @@ LOGOUT_REDIRECT_URL = "properties:home"
 # ==========================================================
 # EMAIL
 # ==========================================================
+# Remplacé par le backend console en dev et SMTP en prod.
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@immo-platform.local")
 
@@ -217,21 +198,3 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 # TAILWIND
 # ==========================================================
 TAILWIND_APP_NAME = "theme"
-INTERNAL_IPS = ["127.0.0.1"]
-
-# Chemin npm sous Windows — adapte si `where npm` renvoie autre chose
-NPM_BIN_PATH = r"C:\Program Files\nodejs\npm.cmd"
-
-# ==========================================================
-# SÉCURITÉ PRODUCTION (activer quand DEBUG=False)
-# ==========================================================
-if not DEBUG:
-    SECURE_SSL_REDIRECT = True
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-    SECURE_BROWSER_XSS_FILTER = True
-    SECURE_CONTENT_TYPE_NOSNIFF = True
-    X_FRAME_OPTIONS = "DENY"
-    SECURE_HSTS_SECONDS = 31536000
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True

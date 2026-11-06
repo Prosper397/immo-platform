@@ -11,3 +11,4 @@ factory-boy==3.3.3
 
 # Outils de développement
 django-debug-toolbar==8.0.0
+django-browser-reload==1.21.0

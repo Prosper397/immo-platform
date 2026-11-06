@@ -1,0 +1,43 @@
+# Immo Platform — raccourcis de développement
+#
+# Sous Windows, utiliser plutôt les commandes PowerShell équivalentes
+# (voir README.md) ou installer GNU Make.
+
+PYTHON ?= python
+SETTINGS_DEV := config.settings.dev
+SETTINGS_PROD := config.settings.prod
+
+.PHONY: help dev test lint format prod-check collectstatic migrate
+
+help:
+	@echo "Cibles disponibles :"
+	@echo "  make dev           Lance le serveur de développement"
+	@echo "  make test          Lance la suite de tests"
+	@echo "  make lint          Vérifie ruff + black"
+	@echo "  make format        Corrige ruff + formate avec black"
+	@echo "  make prod-check    Django check --deploy avec les settings prod"
+	@echo "  make collectstatic Collecte les fichiers statiques (prod)"
+	@echo "  make migrate       Applique les migrations (dev)"
+
+dev:
+	$(PYTHON) manage.py runserver --settings=$(SETTINGS_DEV)
+
+test:
+	$(PYTHON) manage.py test --settings=$(SETTINGS_DEV)
+
+lint:
+	ruff check .
+	black --check .
+
+format:
+	ruff check . --fix
+	black .
+
+prod-check:
+	$(PYTHON) manage.py check --deploy --settings=$(SETTINGS_PROD)
+
+collectstatic:
+	$(PYTHON) manage.py collectstatic --noinput --settings=$(SETTINGS_PROD)
+
+migrate:
+	$(PYTHON) manage.py migrate --settings=$(SETTINGS_DEV)
