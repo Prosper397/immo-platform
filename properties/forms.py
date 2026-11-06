@@ -81,18 +81,32 @@ class PropertyImageForm(forms.ModelForm):
     class Meta:
         model = PropertyImage
         fields = ["image", "is_main"]
+        labels = {
+            "image": "Photo",
+            "is_main": "Photo principale",
+        }
+        widgets = {
+            "image": forms.ClearableFileInput(
+                attrs={
+                    "class": "file-input file-input-bordered w-full",
+                    "accept": "image/*",
+                }
+            ),
+            "is_main": forms.CheckboxInput(attrs={"class": "checkbox checkbox-primary"}),
+        }
 
 
-class PropertyImageFormSet(forms.BaseInlineFormSet):
-    """
-    Formulaire inline pour l'upload multiple d'images (max 6).
-    """
-
-    model = PropertyImage
-    fields = ["image", "is_main"]
-    fk_name = "property"
-    max_num = 6
-    min_num = 0
+PropertyImageFormSet = forms.inlineformset_factory(
+    Property,
+    PropertyImage,
+    form=PropertyImageForm,
+    fk_name="property",
+    fields=["image", "is_main"],
+    extra=3,
+    max_num=6,
+    validate_max=True,
+    can_delete=True,
+)
 
 
 class ContactForm(forms.ModelForm):

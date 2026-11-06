@@ -7,7 +7,7 @@ from decimal import Decimal
 from django import forms
 from django.test import TestCase
 
-from properties.forms import ContactForm, PropertyForm
+from properties.forms import ContactForm, PropertyForm, PropertyImageFormSet
 
 
 class PropertyFormTests(TestCase):
@@ -46,6 +46,16 @@ class PropertyFormTests(TestCase):
         form.cleaned_data = {"transaction_type": "vente", "price": Decimal("500000")}
         form.clean()
         self.assertIn("price", form.errors)
+
+
+class PropertyImageFormSetTests(TestCase):
+    """Tests du formset inline d'images (configuration max 6)."""
+
+    def test_formset_limits_images_to_six(self) -> None:
+        self.assertEqual(PropertyImageFormSet.max_num, 6)
+
+    def test_formset_validates_max(self) -> None:
+        self.assertTrue(PropertyImageFormSet.validate_max)
 
 
 class ContactFormTests(TestCase):

@@ -7,17 +7,17 @@ Logique métier réutilisable, hors de la couche vue.
 from django.conf import settings
 from django.core.mail import send_mail
 
-from properties.models import Contact, Property, PropertyImage
+from properties.models import Contact, Property
 
 
-def create_property_with_images(user, form, images) -> Property:
+def create_property_with_images(user, form, formset) -> Property:
     """
-    Crée une annonce (propriétaire = user) puis ses images uploadées.
+    Crée une annonce (propriétaire = user) puis enregistre ses images.
 
     Args:
         user: User — propriétaire de l'annonce.
         form: PropertyForm — formulaire validé.
-        images: list — fichiers images uploadés (request.FILES.getlist).
+        formset: PropertyImageFormSet — formset inline validé des images.
 
     Returns:
         Property — l'annonce créée.
@@ -25,8 +25,8 @@ def create_property_with_images(user, form, images) -> Property:
     property_: Property = form.save(commit=False)
     property_.owner = user
     property_.save()
-    for image in images:
-        PropertyImage.objects.create(property=property_, image=image)
+    formset.instance = property_
+    formset.save()
     return property_
 
 

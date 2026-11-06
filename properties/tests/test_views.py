@@ -2,14 +2,20 @@
 Tests des vues de l'application properties — Immo Platform
 """
 
+import base64
+import shutil
+import tempfile
 from decimal import Decimal
 
 from django.contrib.auth.models import AnonymousUser, User
-from django.test import RequestFactory, TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from properties.context_processors import unread_messages
 from properties.models import Contact, Favorite, Property
+
+TEST_MEDIA_ROOT = tempfile.mkdtemp()
 
 
 def create_property(owner, **overrides):
@@ -107,20 +113,80 @@ class PropertyDetailViewTests(TestCase):
         self.assertFalse(Contact.objects.exists())
 
 
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
 class PropertyCreateViewTests(TestCase):
     """GET/POST /annonces/nouvelle/ — création d'annonce (auth requise)."""
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        super().tearDownClass()
+        shutil.rmtree(TEST_MEDIA_ROOT, ignore_errors=True)
+
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(username="createur", password="s3curePass!23")
+
+    def valid_payload(self, **overrides: object) -> dict:
+        """
+        Données POST valides pour la création d'annonce, formset d'images inclus.
+        """
+        data = {
+            "title": "Nouvelle annonce",
+            "description": "Un appartement lumineux et confortable.",
+            "transaction_type": "location",
+            "property_type": "appartement",
+            "price": "75000",
+            "surface": "60",
+            "rooms": "2",
+            "bedrooms": "1",
+            "bathrooms": "1",
+            "address": "1 Rue du Test",
+            "city": "Lomé",
+            "is_published": "on",
+            "images-TOTAL_FORMS": "0",
+            "images-INITIAL_FORMS": "0",
+            "images-MIN_NUM_FORMS": "0",
+            "images-MAX_NUM_FORMS": "6",
+        }
+        data.update(overrides)
+        return data
 
     def test_create_requires_authentication(self) -> None:
         response = self.client.get(reverse("properties:create"))
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.url.startswith(reverse("accounts:login")))
 
-    def test_create_get_returns_200_for_logged_user(self) -> None:
-        self.client.force_login(
-            User.objects.create_user(username="createur", password="s3curePass!23")
-        )
+    def test_create_get_returns_200_and_exposes_formset(self) -> None:
+        self.client.force_login(self.user)
         response = self.client.get(reverse("properties:create"))
         self.assertEqual(response.status_code, 200)
+        self.assertIn("image_formset", response.context)
+
+    def test_create_post_with_empty_formset_creates_property(self) -> None:
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("properties:create"), self.valid_payload())
+        self.assertEqual(response.status_code, 302)
+        property_ = Property.objects.get(title="Nouvelle annonce")
+        self.assertEqual(property_.owner, self.user)
+
+    def test_create_post_saves_uploaded_image(self) -> None:
+        self.client.force_login(self.user)
+        image = SimpleUploadedFile(
+            "photo.gif",
+            base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"),
+            content_type="image/gif",
+        )
+        payload = self.valid_payload(
+            **{
+                "images-TOTAL_FORMS": "1",
+                "images-0-image": image,
+                "images-0-is_main": "on",
+            }
+        )
+        response = self.client.post(reverse("properties:create"), payload)
+        self.assertEqual(response.status_code, 302)
+        property_ = Property.objects.get(title="Nouvelle annonce")
+        self.assertEqual(property_.images.count(), 1)
+        self.assertTrue(property_.images.first().is_main)
 
 
 class PropertyUpdateViewTests(TestCase):

@@ -13,11 +13,40 @@
             {{ form.as_p }}
 
             {% if not object %}
-                <div class="mb-3">
-                    <label class="label" for="id_images">
-                        <span class="label-text"><i class="fa-solid fa-images"></i> Photos (max 6)</span>
-                    </label>
-                    <input type="file" name="images" multiple accept="image/*" id="id_images" class="file-input file-input-bordered w-full">
+                <div class="divider"><i class="fa-solid fa-images text-primary"></i> Photos (max 6)</div>
+                {{ image_formset.management_form }}
+
+                {% if image_formset.non_form_errors %}
+                    <div class="alert alert-error mb-3">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>{{ image_formset.non_form_errors|striptags }}</span>
+                    </div>
+                {% endif %}
+
+                <div class="grid gap-3 mb-3">
+                    {% for image_form in image_formset %}
+                        <div class="border border-base-300 rounded-box p-3">
+                            {% for hidden in image_form.hidden_fields %}{{ hidden }}{% endfor %}
+                            {% for field in image_form.visible_fields %}
+                                <div class="form-control mb-2">
+                                    <label class="label cursor-pointer justify-start gap-3" for="{{ field.id_for_label }}">
+                                        {% if field.name == "is_main" or field.name == "DELETE" %}
+                                            {{ field }}
+                                            <span class="label-text">{{ field.label }}</span>
+                                        {% else %}
+                                            <span class="label-text">{{ field.label }}</span>
+                                        {% endif %}
+                                    </label>
+                                    {% if field.name != "is_main" and field.name != "DELETE" %}
+                                        {{ field }}
+                                    {% endif %}
+                                    {% if field.errors %}
+                                        <span class="text-error text-sm">{{ field.errors|striptags }}</span>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
                 </div>
             {% endif %}
 

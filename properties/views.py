@@ -2,6 +2,7 @@
 Vues de l'application properties — Immo Platform
 """
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import QuerySet
@@ -17,7 +18,7 @@ from django.views.generic import (
     View,
 )
 
-from .forms import ContactForm, PropertyForm
+from .forms import ContactForm, PropertyForm, PropertyImageFormSet
 from .models import Contact, Favorite, Property
 from .services import (
     create_contact_request,
@@ -149,16 +150,60 @@ class PropertyCreateView(LoginRequiredMixin, CreateView):
     form_class = PropertyForm
     template_name = "properties/property_form.html"
 
-    def form_valid(self, form: PropertyForm) -> HttpResponseRedirect:
+    def get_image_formset(self) -> forms.BaseInlineFormSet:
+        """
+        Construit le formset inline d'images lié à la requête courante.
+
+        Returns:
+            BaseInlineFormSet: formset des images de l'annonce.
+        """
+        return PropertyImageFormSet(
+            self.request.POST or None,
+            self.request.FILES or None,
+        )
+
+    def get_context_data(self, **kwargs: object) -> dict:
+        """
+        Ajoute le formset d'images au contexte du formulaire.
+
+        Returns:
+            dict: contexte enrichi de la vue.
+        """
+        ctx = super().get_context_data(**kwargs)  # type: ignore[arg-type]
+        ctx.setdefault("image_formset", self.get_image_formset())
+        return ctx
+
+    def post(
+        self,
+        request: HttpRequest,
+        *args: object,
+        **kwargs: object,
+    ) -> HttpResponse:
+        """
+        Valide le formulaire d'annonce et le formset d'images ensemble.
+
+        Returns:
+            HttpResponse: redirection (succès) ou formulaire réaffiché (erreur).
+        """
+        self.object = None
+        form = self.get_form()
+        formset = self.get_image_formset()
+        if form.is_valid() and formset.is_valid():
+            return self.form_valid(form, formset)
+        return self.form_invalid(form)
+
+    def form_valid(
+        self,
+        form: PropertyForm,
+        formset: forms.BaseInlineFormSet | None = None,
+    ) -> HttpResponseRedirect:
         """
         Crée l'annonce puis ses images uploadées.
 
         Returns:
             HttpResponseRedirect: redirection vers la fiche de l'annonce.
         """
-        property_: Property = create_property_with_images(
-            self.request.user, form, self.request.FILES.getlist("images")
-        )
+        property_: Property = create_property_with_images(self.request.user, form, formset)
         messages.success(self.request, "Annonce publiée avec succès !")
         return redirect(property_.get_absolute_url())
 
