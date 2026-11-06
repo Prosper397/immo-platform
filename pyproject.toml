@@ -34,4 +34,4 @@ ignore = ["E501"]
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.dev"
 python_files = ["test_*.py"]
-testpaths = ["properties/tests", "accounts/tests", "contacts/tests"]
+testpaths = ["properties/tests", "accounts/tests", "contacts/tests", "tests"]

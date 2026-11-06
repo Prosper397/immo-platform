@@ -7,12 +7,16 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from config.health import health_check
+
 # Personnalisation de l'admin
 admin.site.site_header = "Immo Platform — Administration"
 admin.site.site_title = "Immo Platform Admin"
 admin.site.index_title = "Tableau de bord"
 
 urlpatterns = [
+    # Supervision
+    path("health/", health_check, name="health"),
     # Admin
     path("admin/", admin.site.urls),
     # Apps locales
