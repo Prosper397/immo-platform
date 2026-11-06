@@ -76,6 +76,10 @@ sudo -u immo /var/www/immo-platform/venv/bin/pip install -r /var/www/immo-platfo
 cd /var/www/immo-platform/theme/static_src
 sudo -u immo npm ci
 sudo -u immo npm run build
+
+# Dossiers inscriptibles par le service (uploads + logs rotatifs)
+sudo -u immo mkdir -p /var/www/immo-platform/media /var/www/immo-platform/logs
+sudo chown -R immo:www-data /var/www/immo-platform/media /var/www/immo-platform/logs
 ```
 
 ## 4. Base de données
