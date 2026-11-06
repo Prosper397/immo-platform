@@ -7,7 +7,7 @@ PYTHON ?= python
 SETTINGS_DEV := config.settings.dev
 SETTINGS_PROD := config.settings.prod
 
-.PHONY: help dev test lint format prod-check collectstatic migrate db-up db-down db-logs
+.PHONY: help dev test lint format audit prod-check collectstatic migrate db-up db-down db-logs
 
 help:
 	@echo "Cibles disponibles :"
@@ -15,6 +15,7 @@ help:
 	@echo "  make test          Lance la suite de tests"
 	@echo "  make lint          Vérifie ruff + black"
 	@echo "  make format        Corrige ruff + formate avec black"
+	@echo "  make audit         Audite les dépendances (pip-audit)"
 	@echo "  make prod-check    Django check --deploy avec les settings prod"
 	@echo "  make collectstatic Collecte les fichiers statiques (prod)"
 	@echo "  make migrate       Applique les migrations (dev)"
@@ -35,6 +36,9 @@ lint:
 format:
 	ruff check . --fix
 	black .
+
+audit:
+	pip-audit -r requirements.txt --progress-spinner off
 
 prod-check:
 	$(PYTHON) manage.py check --deploy --settings=$(SETTINGS_PROD)
