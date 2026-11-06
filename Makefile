@@ -7,7 +7,7 @@ PYTHON ?= python
 SETTINGS_DEV := config.settings.dev
 SETTINGS_PROD := config.settings.prod
 
-.PHONY: help dev test lint format prod-check collectstatic migrate
+.PHONY: help dev test lint format prod-check collectstatic migrate db-up db-down db-logs
 
 help:
 	@echo "Cibles disponibles :"
@@ -18,6 +18,9 @@ help:
 	@echo "  make prod-check    Django check --deploy avec les settings prod"
 	@echo "  make collectstatic Collecte les fichiers statiques (prod)"
 	@echo "  make migrate       Applique les migrations (dev)"
+	@echo "  make db-up         Démarre PostgreSQL + Redis (Docker)"
+	@echo "  make db-down       Arrête PostgreSQL + Redis"
+	@echo "  make db-logs       Affiche les logs PostgreSQL + Redis"
 
 dev:
 	$(PYTHON) manage.py runserver --settings=$(SETTINGS_DEV)
@@ -41,3 +44,12 @@ collectstatic:
 
 migrate:
 	$(PYTHON) manage.py migrate --settings=$(SETTINGS_DEV)
+
+db-up:
+	docker compose -f docker-compose.dev.yml up -d
+
+db-down:
+	docker compose -f docker-compose.dev.yml down
+
+db-logs:
+	docker compose -f docker-compose.dev.yml logs -f
