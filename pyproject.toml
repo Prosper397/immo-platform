@@ -1,0 +1,36 @@
+[project]
+name = "immo-platform"
+version = "0.1.0"
+description = "Plateforme de location et de vente d'appartements"
+requires-python = ">=3.12"
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+exclude = '''
+/(
+    \.venv
+  | venv
+  | node_modules
+  | migrations
+  | static
+)/
+'''
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = [".venv", "venv", "node_modules", "migrations", "static"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*" = ["E501"]
+"**/tests/*" = ["E501"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+testpaths = ["properties/tests", "accounts/tests", "contacts/tests"]

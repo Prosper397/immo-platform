@@ -1,0 +1,13 @@
+-r requirements.txt
+
+# Qualité de code
+black==26.10.1
+ruff==0.17.4
+
+# Tests
+pytest==9.2.0
+pytest-django==4.14.0
+factory-boy==3.3.3
+
+# Outils de développement
+django-debug-toolbar==8.0.0
