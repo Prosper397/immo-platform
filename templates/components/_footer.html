@@ -1,0 +1,58 @@
+<footer class="bg-base-200 border-t border-base-300 mt-16">
+    <div class="container mx-auto px-4 sm:px-6 max-w-7xl py-12">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+            <!-- Marque -->
+            <div>
+                <div class="flex items-center gap-2 text-xl font-bold mb-3">
+                    <i class="fa-solid fa-building text-primary"></i>
+                    <span>Immo</span>
+                </div>
+                <p class="text-sm text-base-content/60 leading-relaxed">
+                    Location et vente d'appartements, studios et villas.
+                </p>
+            </div>
+
+            <!-- Liens -->
+            <div>
+                <h5 class="font-semibold text-sm uppercase tracking-wide text-base-content/60 mb-4">
+                    Liens
+                </h5>
+                <ul class="space-y-2 text-sm">
+                    <li>
+                        <a href="{% url 'properties:list' %}" class="hover:text-primary transition-colors">
+                            Annonces
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'properties:create' %}" class="hover:text-primary transition-colors">
+                            Publier
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Contact -->
+            <div>
+                <h5 class="font-semibold text-sm uppercase tracking-wide text-base-content/60 mb-4">
+                    Contact
+                </h5>
+                <ul class="space-y-2 text-sm text-base-content/70">
+                    <li>
+                        <i class="fa-solid fa-envelope mr-2 text-primary"></i>
+                        contact@immo.com
+                    </li>
+                    <li>
+                        <i class="fa-solid fa-phone mr-2 text-primary"></i>
+                        +228 90 00 00 00
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="border-t border-base-300 mt-8 pt-6 text-center text-xs text-base-content/50">
+            © {% now "Y" %} Immo Platform — Tous droits réservés.
+        </div>
+    </div>
+</footer>

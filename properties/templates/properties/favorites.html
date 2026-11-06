@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Mes favoris — Immo Platform{% endblock %}
+
+{% block content %}
+
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <h1 class="text-3xl font-bold mb-0">
+            <i class="fa-solid fa-heart text-primary mr-2"></i> Mes favoris
+        </h1>
+        <a href="{% url 'properties:list' %}" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-magnifying-glass"></i> Découvrir les annonces
+        </a>
+    </div>
+
+    {% if favorites %}
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {% for f in favorites %}
+        <div class="card bg-base-100 shadow-xl">
+            {% if f.property.main_image %}
+                <figure>
+                    <img src="{{ f.property.main_image }}" class="h-56 w-full object-cover" alt="{{ f.property.title }}">
+                </figure>
+            {% endif %}
+            <div class="card-body">
+                <span class="badge badge-{% if f.property.transaction_type == 'location' %}info{% else %}success{% endif %} mb-2">
+                    <i class="fa-solid fa-tag"></i> {{ f.property.get_transaction_type_display }}
+                </span>
+                <h3 class="card-title text-lg">{{ f.property.title }}</h3>
+                <p class="text-base-content/70 mb-1">
+                    <i class="fa-solid fa-location-dot text-primary"></i> {{ f.property.city }}
+                </p>
+                <p class="text-base-content/70 mb-1">
+                    <i class="fa-solid fa-ruler-combined text-primary"></i> {{ f.property.surface }} m²
+                    &nbsp;<i class="fa-solid fa-door-open text-primary"></i>{{ f.property.rooms }} pièces
+                </p>
+                <p class="text-xl font-bold text-primary mt-3 mb-0">{{ f.property.price|floatformat:0|intcomma }} FCFA</p>
+            </div>
+            <div class="card-actions justify-between">
+                <a href="{{ f.property.get_absolute_url }}" class="btn btn-primary btn-sm">
+                    <i class="fa-solid fa-eye"></i> Voir le détail
+                </a>
+                <form method="post" action="{% url 'properties:favorite_toggle' f.property.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-ghost" title="Retirer des favoris">
+                        <i class="fa-solid fa-heart-crack"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body text-center py-10">
+            <i class="fa-solid fa-heart text-4xl text-base-content/50 mb-3"></i>
+            <h2 class="text-xl font-bold mb-2">Aucun favori pour le moment</h2>
+            <p class="text-base-content/70 mb-4">Parcourez les annonces et ajoutez vos favorites.</p>
+            <a href="{% url 'properties:list' %}" class="btn btn-primary">
+                <i class="fa-solid fa-magnifying-glass"></i> Découvrir les annonces
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+{% endblock %}

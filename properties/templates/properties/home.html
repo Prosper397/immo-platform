@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    <!-- HERO -->
+    <section class="py-8">
+        <div class="hero bg-primary text-primary-content rounded-3xl">
+            <div class="hero-content">
+                <h1 class="text-4xl md:text-5xl font-extrabold">
+                    <i class="fa-solid fa-house-chimney"></i> Trouvez votre prochain logement
+                </h1>
+                <p class="py-4 text-lg opacity-90 max-w-2xl">
+                    Location et vente d'appartements, studios et villas — en toute simplicité.
+                </p>
+                <a href="{% url 'properties:list' %}" class="btn btn-secondary btn-lg">
+                    <i class="fa-solid fa-magnifying-glass"></i> Voir les annonces
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ANNONCES RÉCENTES -->
+    <section class="py-8">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <h2 class="text-2xl font-bold">
+                <i class="fa-solid fa-star text-primary mr-2"></i> Annonces récentes
+            </h2>
+            <a href="{% url 'properties:list' %}" class="btn btn-ghost btn-sm">
+                Toutes les annonces
+            </a>
+        </div>
+
+        {% if properties %}
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {% for p in properties %}
+            <div class="card bg-base-100 shadow-xl">
+                {% if p.main_image %}
+                    <figure>
+                        <img src="{{ p.main_image }}" class="h-56 w-full object-cover" alt="{{ p.title }}">
+                    </figure>
+                {% else %}
+                    <div class="h-56 bg-base-200 flex items-center justify-center">
+                        <i class="fa-solid fa-image text-base-content/50 text-4xl"></i>
+                    </div>
+                {% endif %}
+                <div class="card-body">
+                    <span class="badge badge-{% if p.transaction_type == 'location' %}info{% else %}success{% endif %} mb-2">
+                        <i class="fa-solid fa-tag"></i> {{ p.get_transaction_type_display }}
+                    </span>
+                    <h3 class="card-title text-lg">{{ p.title }}</h3>
+                    <p class="text-base-content/70 mb-1">
+                        <i class="fa-solid fa-location-dot text-primary"></i> {{ p.city }}
+                    </p>
+                    <p class="text-sm text-base-content/70">
+                        <i class="fa-solid fa-ruler-combined text-primary"></i> {{ p.surface }} m²
+                        &nbsp;<i class="fa-solid fa-door-open text-primary"></i>{{ p.rooms }} pièces
+                    </p>
+                </div>
+                <div class="card-actions justify-end">
+                    <a href="{{ p.get_absolute_url }}" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-eye"></i> Voir le détail
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body text-center py-10">
+                <i class="fa-solid fa-inbox text-4xl text-base-content/50 mb-3"></i>
+                <p class="text-base-content/70">Aucune annonce pour le moment.</p>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+{% endblock %}

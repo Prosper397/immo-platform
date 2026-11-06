@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Mon profil — {{ user.username }}{% endblock %}
+
+{% block content %}
+
+    <!-- EN-TÊTE PROFIL -->
+    <div class="card bg-base-100 shadow-xl mb-4">
+        <div class="card-body">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-4">
+                    <i class="fa-solid fa-circle-user text-5xl text-primary"></i>
+                    <div>
+                        <h1 class="text-3xl font-bold mb-1">{{ user.username }}</h1>
+                        <p class="text-base-content/70 mb-1">
+                            <i class="fa-solid fa-envelope"></i> {{ user.email|default:"—" }}
+                        </p>
+                        <p class="text-base-content/70 mb-0 small">
+                            <i class="fa-solid fa-calendar-days"></i>
+                            Membre depuis {{ user.date_joined|date:"d/m/Y" }}
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a href="{% url 'accounts:profile_edit' %}" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-user-pen"></i><span>Modifier profil</span>
+                    </a>
+                    <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost btn-sm">
+                        <i class="fa-solid fa-key"></i><span>Mot de passe</span>
+                    </a>
+                    <a href="{% url 'properties:create' %}" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-circle-plus"></i><span>Nouvelle annonce</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATISTIQUES -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body text-center">
+                <i class="fa-solid fa-house text-3xl text-primary"></i>
+                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ paginator.count }}</h3>
+                <p class="text-base-content/70 small mb-0">Annonces</p>
+            </div>
+        </div>
+
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body text-center">
+                <i class="fa-solid fa-circle-check text-3xl text-success"></i>
+                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ published_count }}</h3>
+                <p class="text-base-content/70 small mb-0">Publiées</p>
+            </div>
+        </div>
+
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body text-center">
+                <i class="fa-solid fa-eye-slash text-3xl text-warning"></i>
+                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ draft_count }}</h3>
+                <p class="text-base-content/70 small mb-0">Brouillons</p>
+            </div>
+        </div>
+
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body text-center">
+                <i class="fa-solid fa-inbox text-3xl text-info"></i>
+                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ messages_count }}</h3>
+                <p class="text-base-content/70 small mb-0">Messages non lus</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- LISTE DES ANNONCES -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-2xl font-bold mb-0">
+            <i class="fa-solid fa-house text-primary mr-2"></i> Mes annonces
+        </h2>
+        {% if properties %}
+        <span class="badge badge-secondary">{{ properties|length }} au total</span>
+        {% endif %}
+    </div>
+
+    <div class="grid gap-6 md:grid-cols-2">
+        {% for p in properties %}
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <div class="flex gap-4">
+                    <div class="flex-shrink-0">
+                        {% if p.main_image %}
+                            <img src="{{ p.main_image }}" alt="{{ p.title }}" class="w-24 h-24 object-cover rounded-2xl">
+                        {% else %}
+                            <div class="w-24 h-24 bg-base-200 rounded-2xl flex items-center justify-center">
+                                <i class="fa-solid fa-image text-base-content/50"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-lg font-semibold mb-1">{{ p.title|truncatechars:40 }}</h3>
+                        <p class="text-base-content/70 small mb-1">
+                            <i class="fa-solid fa-location-dot text-primary"></i> {{ p.city }}
+                            &nbsp;|&nbsp;
+                            <i class="fa-solid fa-ruler-combined text-primary"></i> {{ p.surface }} m²
+                            &nbsp;|&nbsp;
+                            <i class="fa-solid fa-door-open text-primary"></i> {{ p.rooms }}
+                        </p>
+                        <p class="mb-1 small">
+                            <span class="badge badge-{% if p.transaction_type == 'location' %}info{% else %}success{% endif %}">
+                                <i class="fa-solid fa-tag"></i> {{ p.get_transaction_type_display }}
+                            </span>
+                            {% if p.is_published %}
+                                <span class="badge badge-success">
+                                    <i class="fa-solid fa-circle-check"></i> Publiée
+                                </span>
+                            {% else %}
+                                <span class="badge badge-warning">
+                                    <i class="fa-solid fa-eye-slash"></i> Brouillon
+                                </span>
+                            {% endif %}
+                        </p>
+                        <p class="text-xl font-bold text-primary mb-0">{{ p.price|floatformat:0|intcomma }} FCFA</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="{{ p.get_absolute_url }}" class="btn btn-sm btn-primary" title="Voir l'annonce">
+                            <i class="fa-solid fa-eye"></i>
+                        </a>
+                        <a href="{% url 'properties:update' p.pk %}" class="btn btn-sm btn-ghost" title="Modifier">
+                            <i class="fa-solid fa-pen"></i>
+                        </a>
+                        <a href="{% url 'properties:delete' p.pk %}" class="btn btn-sm btn-ghost" title="Supprimer">
+                            <i class="fa-solid fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body text-center py-10">
+                <i class="fa-solid fa-inbox text-4xl text-base-content/50 mb-3"></i>
+                <h2 class="text-xl font-bold mb-2">Aucune annonce pour le moment</h2>
+                <p class="text-base-content/70 mb-4">Publiez votre première annonce pour commencer.</p>
+                <a href="{% url 'properties:create' %}" class="btn btn-primary">
+                    <i class="fa-solid fa-circle-plus"></i><span>Publier ma première annonce</span>
+                </a>
+            </div>
+        </div>
+    {% endif %}
+
+{% endblock %}

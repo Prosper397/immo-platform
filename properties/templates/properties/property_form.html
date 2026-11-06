@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    <h1 class="text-3xl font-bold mb-6">
+        <i class="fa-solid fa-{% if object %}pen-to-square{% else %}circle-plus{% endif %} text-primary mr-2"></i>
+        {% if object %}Modifier l'annonce{% else %}Publier une annonce{% endif %}
+    </h1>
+
+    <form method="post" enctype="multipart/form-data" class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            {% csrf_token %}
+            {{ form.as_p }}
+
+            {% if not object %}
+                <div class="mb-3">
+                    <label class="label" for="id_images">
+                        <span class="label-text"><i class="fa-solid fa-images"></i> Photos (max 6)</span>
+                    </label>
+                    <input type="file" name="images" multiple accept="image/*" id="id_images" class="file-input file-input-bordered w-full">
+                </div>
+            {% endif %}
+
+            <div class="flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-success">
+                    <i class="fa-solid fa-floppy-disk"></i> Enregistrer
+                </button>
+                <a href="{% url 'properties:list' %}" class="btn btn-neutral">
+                    <i class="fa-solid fa-xmark"></i> Annuler
+                </a>
+            </div>
+        </div>
+    </form>
+
+{% endblock %}

@@ -1,22 +1,42 @@
 """
-URL configuration for config project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+Routage principal — Immo Platform
 """
+
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+
+# Personnalisation de l'admin
+admin.site.site_header = "Immo Platform — Administration"
+admin.site.site_title = "Immo Platform Admin"
+admin.site.index_title = "Tableau de bord"
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    # Admin
+    path("admin/", admin.site.urls),
+    # Apps locales
+    path("", include("properties.urls")),
+    path("compte/", include("accounts.urls")),
+    path("contacts/", include("contacts.urls")),
 ]
+
+# ==========================================================
+# MODE DÉVELOPPEMENT
+# ==========================================================
+if settings.DEBUG:
+    # Fichiers media & static
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])
+
+    # Hot reload Django
+    urlpatterns += [
+        path("__reload__/", include("django_browser_reload.urls")),
+    ]
+
+    # Django Debug Toolbar
+    import debug_toolbar
+
+    urlpatterns += [
+        path("__debug__/", include(debug_toolbar.urls)),
+    ]

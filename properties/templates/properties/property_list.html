@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    <h1 class="text-3xl font-bold mb-6">
+        <i class="fa-solid fa-list-check text-primary mr-2"></i> Toutes les annonces
+    </h1>
+
+    <!-- FILTRES / TRI / RECHERCHE -->
+    <form method="get" class="card bg-base-100 shadow-xl mb-8">
+        <div class="card-body">
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+                <div>
+                    <label class="label" for="f-city">
+                        <span class="label-text">Ville</span>
+                    </label>
+                    <input type="text" id="f-city" name="city" value="{{ request.GET.city }}" placeholder="Ville"
+                        class="input input-bordered" />
+                </div>
+                <div>
+                    <label class="label" for="f-type">
+                        <span class="label-text">Type</span>
+                    </label>
+                    <select id="f-type" name="transaction_type" class="select select-bordered">
+                        <option value="">Tous</option>
+                        <option value="location" {% if request.GET.transaction_type == 'location' %}selected{% endif %}>Location</option>
+                        <option value="vente" {% if request.GET.transaction_type == 'vente' %}selected{% endif %}>Vente</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="f-property">
+                        <span class="label-text">Bien</span>
+                    </label>
+                    <select id="f-property" name="property_type" class="select select-bordered">
+                        <option value="">Tous</option>
+                        <option value="appartement" {% if request.GET.property_type == 'appartement' %}selected{% endif %}>Appartement</option>
+                        <option value="studio" {% if request.GET.property_type == 'studio' %}selected{% endif %}>Studio</option>
+                        <option value="villa" {% if request.GET.property_type == 'villa' %}selected{% endif %}>Villa</option>
+                        <option value="maison" {% if request.GET.property_type == 'maison' %}selected{% endif %}>Maison</option>
+                        <option value="terrain" {% if request.GET.property_type == 'terrain' %}selected{% endif %}>Terrain</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="f-price">
+                        <span class="label-text">Prix max (FCFA)</span>
+                    </label>
+                    <input type="number" id="f-price" name="max_price" value="{{ request.GET.max_price }}" placeholder="Prix max (FCFA)"
+                        class="input input-bordered" />
+                </div>
+                <div>
+                    <label class="label" for="f-q">
+                        <span class="label-text">Rechercher</span>
+                    </label>
+                    <input type="text" id="f-q" name="q" value="{{ request.GET.q }}" placeholder="Rechercher une annonce…"
+                        class="input input-bordered" />
+                </div>
+                <div>
+                    <label class="label" for="f-sort">
+                        <span class="label-text">Tri</span>
+                    </label>
+                    <select id="f-sort" name="sort" class="select select-bordered">
+                        <option value="">Plus récentes</option>
+                        <option value="price_asc" {% if request.GET.sort == 'price_asc' %}selected{% endif %}>Prix croissant</option>
+                        <option value="price_desc" {% if request.GET.sort == 'price_desc' %}selected{% endif %}>Prix décroissant</option>
+                        <option value="newest" {% if request.GET.sort == 'newest' %}selected{% endif %}>Date</option>
+                    </select>
+                </div>
+                <div class="col-span-6 flex justify-end">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-filter"></i> Filtrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- RÉSULTATS -->
+    {% if properties %}
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {% for p in properties %}
+        <div class="card bg-base-100 shadow-xl">
+            {% if p.main_image %}
+                <figure>
+                    <img src="{{ p.main_image }}" class="h-56 w-full object-cover" alt="{{ p.title }}">
+                </figure>
+            {% endif %}
+            <div class="card-body">
+                <h3 class="card-title text-lg">{{ p.title }}</h3>
+                <p class="text-base-content/70 mb-1">
+                    <i class="fa-solid fa-location-dot text-primary"></i> {{ p.city }}
+                </p>
+                <p class="text-sm text-base-content/70">
+                    <i class="fa-solid fa-ruler-combined text-primary"></i> {{ p.surface }} m²
+                    &nbsp;<i class="fa-solid fa-door-open text-primary"></i>{{ p.rooms }} pièces
+                </p>
+                <p class="text-xl font-bold text-primary mt-3 mb-0">{{ p.price|floatformat:0 }} FCFA</p>
+            </div>
+            <div class="card-actions justify-end">
+                <a href="{{ p.get_absolute_url }}" class="btn btn-primary btn-sm">
+                    <i class="fa-solid fa-arrow-right"></i> Détails
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body text-center py-10">
+            <i class="fa-solid fa-magnifying-glass text-4xl text-base-content/50 mb-3"></i>
+            <p class="text-base-content/70">Aucune annonce ne correspond à vos critères.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- PAGINATION -->
+    {% if is_paginated %}
+    <nav class="mt-8 flex justify-center">
+        <div class="join">
+            {% if page_obj.has_previous %}
+                <a class="join-item btn" href="?page={{ page_obj.previous_page_number }}">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </a>
+            {% endif %}
+            <span class="join-item btn btn-ghost" disabled>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a class="join-item btn" href="?page={{ page_obj.next_page_number }}">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+    {% endif %}
+
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+    <div class="card bg-base-100 shadow-xl mx-auto" style="max-width: 520px;">
+        <div class="card-body">
+            <div class="text-center mb-4">
+                <i class="fa-solid fa-triangle-exclamation text-4xl text-error mb-3"></i>
+                <h1 class="text-2xl font-bold">Confirmation de suppression</h1>
+            </div>
+            <p>
+                Voulez-vous vraiment supprimer le message <strong>« {{ contact.name }} »</strong> ?
+            </p>
+            <p class="text-base-content/70 small">Cette action est irréversible.</p>
+            <form method="post" class="mt-6">
+                {% csrf_token %}
+                <div class="flex flex-wrap gap-2 justify-center">
+                    <button type="submit" class="btn btn-error">
+                        <i class="fa-solid fa-trash"></i> Supprimer
+                    </button>
+                    <a href="{% url 'contacts:list' %}" class="btn btn-neutral">
+                        <i class="fa-solid fa-ban"></i> Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+{% endblock %}

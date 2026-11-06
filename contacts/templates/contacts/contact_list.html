@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Messages reçus — Immo Platform{% endblock %}
+
+{% block content %}
+
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <h1 class="text-3xl font-bold mb-0">
+            <i class="fa-solid fa-inbox text-primary mr-2"></i> Messages reçus
+        </h1>
+        <span class="badge badge-primary badge-lg">
+            {{ total_count }} message{{ total_count|pluralize }}
+        </span>
+    </div>
+
+    <!-- FILTRES -->
+    <div class="flex flex-wrap gap-2 mb-6">
+        <a href="{% url 'contacts:list' %}"
+           class="btn btn-sm {% if not current_filter %}btn-primary{% else %}btn-ghost{% endif %}">
+            <i class="fa-solid fa-list"></i> Tous ({{ total_count }})
+        </a>
+        <a href="?filter=unread"
+           class="btn btn-sm {% if current_filter == 'unread' %}btn-primary{% else %}btn-ghost{% endif %}">
+            <i class="fa-solid fa-envelope"></i> Non lus ({{ unread_count }})
+        </a>
+        <a href="?filter=read"
+           class="btn btn-sm {% if current_filter == 'read' %}btn-primary{% else %}btn-ghost{% endif %}">
+            <i class="fa-solid fa-envelope-open"></i> Lus ({{ read_count }})
+        </a>
+    </div>
+
+    <!-- RECHERCHE -->
+    <form method="get" class="mb-6">
+        <div class="join w-full">
+            <input type="text" name="q" value="{{ current_q }}" placeholder="Rechercher par nom, email, message ou annonce…"
+                class="input input-bordered join-item w-full" />
+            <button type="submit" class="btn btn-primary join-item" title="Rechercher">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+            {% if current_q %}
+                <a href="{% url 'contacts:list' %}{% if current_filter %}?filter={{ current_filter }}{% endif %}"
+                    class="btn btn-ghost join-item" title="Effacer">
+                    <i class="fa-solid fa-xmark"></i>
+                </a>
+            {% endif %}
+        </div>
+    </form>
+
+    <!-- LISTE DES MESSAGES -->
+    <div class="grid gap-4">
+        {% for c in contacts %}
+        <div class="card bg-base-100 shadow-sm {% if not c.is_read %}border-l-4 border-primary{% endif %}">
+            <div class="card-body">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            {% if not c.is_read %}
+                                <span class="badge badge-primary"><i class="fa-solid fa-circle"></i> Nouveau</span>
+                            {% endif %}
+                            <strong><i class="fa-solid fa-user text-primary"></i> {{ c.name }}</strong>
+                            <small class="text-base-content/60">— {{ c.email }}</small>
+                        </div>
+                        <p class="mb-1 small">{{ c.message|truncatechars:140 }}</p>
+                        <small class="text-base-content/60">
+                            <i class="fa-solid fa-house"></i> {{ c.property.title }}
+                            &nbsp;|&nbsp;
+                            <i class="fa-solid fa-clock"></i> {{ c.created_at|date:"d/m/Y H:i" }}
+                        </small>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="{% url 'contacts:detail' c.pk %}" class="btn btn-sm btn-primary" title="Voir">
+                            <i class="fa-solid fa-eye"></i>
+                        </a>
+                        {% if c.is_read %}
+                            <a href="{% url 'contacts:mark_unread' c.pk %}" class="btn btn-sm btn-ghost" title="Marquer non lu">
+                                <i class="fa-solid fa-envelope"></i>
+                            </a>
+                        {% else %}
+                            <a href="{% url 'contacts:mark_read' c.pk %}" class="btn btn-sm btn-ghost" title="Marquer lu">
+                                <i class="fa-solid fa-check"></i>
+                            </a>
+                        {% endif %}
+                        <a href="{% url 'contacts:delete' c.pk %}" class="btn btn-sm btn-ghost" title="Supprimer">
+                            <i class="fa-solid fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body text-center py-10">
+                <i class="fa-solid fa-inbox text-4xl text-base-content/50 mb-3"></i>
+                <h2 class="text-xl font-bold mb-2">Aucun message</h2>
+                <p class="text-base-content/70 mb-0">
+                    {% if current_q %}
+                        Aucun résultat pour « {{ current_q }} ».
+                    {% else %}
+                        Vous n'avez reçu aucun message pour le moment.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- PAGINATION -->
+    {% if is_paginated %}
+    <nav class="mt-8 flex justify-center">
+        <div class="join">
+            {% if page_obj.has_previous %}
+                <a class="join-item btn" href="?page={{ page_obj.previous_page_number }}{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if current_q %}&q={{ current_q }}{% endif %}">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </a>
+            {% endif %}
+            <span class="join-item btn btn-ghost" disabled>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a class="join-item btn" href="?page={{ page_obj.next_page_number }}{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if current_q %}&q={{ current_q }}{% endif %}">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+    {% endif %}
+
+{% endblock %}

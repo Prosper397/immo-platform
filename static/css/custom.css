@@ -1,0 +1,94 @@
+/* ============================================================
+   IMPORTS
+============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ============================================================
+   VARIABLES CUSTOM (override Bootstrap 5.3)
+============================================================ */
+:root {
+    --bs-primary: #0d9488;
+    --bs-primary-rgb: 13, 148, 136;
+    --bs-border-radius: 0.75rem;
+    --bs-border-radius-sm: 0.5rem;
+    --bs-border-radius-lg: 1rem;
+    --bs-font-sans-serif: 'Inter', system-ui, -apple-system, sans-serif;
+    --brand-primary: #0d9488;
+    --brand-dark: #1a1a2e;
+    --brand-light: #f8f9fa;
+}
+
+/* ============================================================
+   TYPOGRAPHIE GLOBALE
+============================================================ */
+body {
+    font-family: var(--bs-font-sans-serif);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+/* ============================================================
+   BOUTONS — override Bootstrap avec la nouvelle primary
+============================================================ */
+.btn-primary {
+    --bs-btn-bg: var(--bs-primary);
+    --bs-btn-border-color: var(--bs-primary);
+    --bs-btn-hover-bg: #0b7a70;
+    --bs-btn-hover-border-color: #0b7a70;
+    --bs-btn-active-bg: #0a6b62;
+    --bs-btn-active-border-color: #0a6b62;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--bs-primary);
+    --bs-btn-border-color: var(--bs-primary);
+    --bs-btn-hover-bg: var(--bs-primary);
+    --bs-btn-hover-border-color: var(--bs-primary);
+}
+
+.text-primary { color: var(--bs-primary) !important; }
+.bg-primary { background-color: var(--bs-primary) !important; }
+.border-primary { border-color: var(--bs-primary) !important; }
+
+/* ============================================================
+   NAVBAR
+============================================================ */
+.navbar-brand i { color: var(--bs-primary); }
+.navbar .nav-link.active { color: var(--bs-primary) !important; }
+
+/* ============================================================
+   CARDS
+============================================================ */
+.card {
+    border-radius: var(--bs-border-radius);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: none;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.10);
+}
+
+/* ============================================================
+   FORMULAIRES
+============================================================ */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 148, 136, 0.25);
+}
+
+/* ============================================================
+   PRIX
+============================================================ */
+.price-tag {
+    color: var(--bs-primary);
+    font-weight: 700;
+}

@@ -1,0 +1,43 @@
+{% load static tailwind_tags %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="immo">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{% block meta_description %}Immo Platform — Location et vente d'appartements, studios et villas.{% endblock %}">
+    <title>{% block title %}Immo Platform{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    {% tailwind_css %}
+</head>
+<body class="min-h-screen flex flex-col bg-base-100 text-base-content">
+
+    {% include 'components/_navbar.html' %}
+
+    <main class="flex-1">
+        <div class="container mx-auto px-4 sm:px-6 max-w-7xl pt-6">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }} mb-4">
+                        {% if message.tags == 'success' %}<i class="fa-solid fa-circle-check"></i>
+                        {% elif message.tags == 'error' or message.tags == 'danger' %}<i class="fa-solid fa-circle-exclamation"></i>
+                        {% elif message.tags == 'warning' %}<i class="fa-solid fa-triangle-exclamation"></i>
+                        {% else %}<i class="fa-solid fa-circle-info"></i>{% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include 'components/_footer.html' %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
