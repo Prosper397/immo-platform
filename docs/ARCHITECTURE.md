@@ -16,7 +16,7 @@ Navigateur
 Nginx (prod) ──► /static/, /media/ (fichiers)
    │
    ▼
-Gunicorn ──► Django (URLs → Views → Services → ORM → PostgreSQL)
+Gunicorn ──► Django (URLs → Views → Services / Selectors → ORM → PostgreSQL)
                               │
                               ├── Templates + Tailwind/daisyUI
                               └── /health/ (DB + cache)
@@ -43,28 +43,39 @@ Les modèles métier principaux vivent dans `properties` :
 - `Favorite` : association unique `(user, property)`.
 - `Contact` : demande de contact liée à une annonce.
 
-## 3. Couche service
+## 3. Séparation des couches
 
-Les vues ne contiennent pas de logique métier complexe. Les opérations
-réutilisables sont centralisées dans `properties/services.py` :
+| Couche | Rôle | Ne fait jamais |
+|---|---|---|
+| `views.py` | Traduit HTTP : formulaire, message, redirection | Requête ORM composée, règle métier |
+| `forms.py` | Valide toute entrée, y compris les paramètres d'URL | Écrire en base |
+| `services.py` | **Écrit** et applique les règles métier | Connaître la requête HTTP |
+| `selectors.py` | **Lit** et précharge les relations affichées | Écrire en base |
+| `managers.py` | Briques de filtrage chaînables | Connaître une page précise |
+| `permissions.py` | Droits portés par l'annonce | |
+| `images.py` | Validation et normalisation des photos | |
+
+Principaux services :
 
 ```python
-create_property_with_images(user, form, formset) -> Property
-create_contact_request(property_, form) -> Contact
-send_contact_email(contact) -> None
+create_property_with_images(owner, form, formset) -> Property
+update_property_with_images(form, formset) -> Property
+toggle_favorite(user, property_) -> bool
+submit_contact_request(property_, form, sender) -> Contact
+set_read_state(contact, *, is_read)            # contacts/services.py
 ```
 
-Pourquoi ?
+Pourquoi séparer lectures et écritures ?
 
-- **Pas de duplication** : la création d'un contact existe dans la fiche
-  annonce (`PropertyDetailView.post`) et dans `contacts:send`.
-- **Testabilité** : les services peuvent être testés sans passer par HTTP.
-- **Cohérence transactionnelle** : la création de l'annonce et de ses images
-  est regroupée au même endroit, ce qui facilitera l'ajout d'une transaction
-  atomique si le volume augmente.
+- **Atomicité** : l'annonce et ses photos sont enregistrées ensemble ou pas du
+  tout. Les fichiers déjà écrits sont supprimés si la transaction échoue.
+- **Testabilité** : services et sélecteurs se testent sans passer par HTTP.
+- **Performance** : le préchargement est décidé à un seul endroit, et un test
+  vérifie que le nombre de requêtes ne dépend pas du nombre d'annonces.
 
-Les vues restent responsables de : validation de formulaire, permissions,
-messages utilisateur et redirections.
+Les dépendances vont dans un seul sens : `accounts` et `contacts` utilisent
+`properties`, jamais l'inverse. C'est pourquoi `ContactForm`, affiché sur la
+fiche d'annonce, vit dans `properties`.
 
 ## 4. Manager & QuerySet
 
@@ -73,35 +84,42 @@ messages utilisateur et redirections.
 | Méthode | Rôle |
 |---|---|
 | `published()` | Annonces publiées uniquement. |
+| `visible_to(user)` | Annonces publiées, plus les brouillons de l'utilisateur. |
 | `by_city(city)` | Filtre ville (insensible à la casse). |
 | `by_transaction(type)` | Location / vente. |
 | `by_property_type(type)` | Appartement, studio, villa… |
 | `by_max_price(price)` | Prix maximal. |
 | `by_owner(user)` | Annonces d'un utilisateur. |
 | `search(query)` | Recherche titre + description + ville. |
-| `with_owner()` | `select_related("owner")`. |
-| `with_images()` | `prefetch_related("images")`. |
+| `with_owner()` / `with_images()` | Préchargement du propriétaire / des photos. |
 | `with_owner_and_images()` | Les deux, pour les listes et le détail. |
 
-Le manager est branché via `Property.objects = PropertyQuerySet.as_manager()`.
-Les vues composent ces méthodes, ce qui évite les requêtes N+1 et garde les
-filtres testables indépendamment de HTTP.
+`visible_to` est la règle unique de confidentialité des brouillons : la fiche,
+les favoris et le contact l'utilisent tous.
 
-## 5. Formulaires et formset
+## 5. Formulaires et photos
 
-- `PropertyForm` valide les champs métier :
-  - prix entre 1 000 et 10¹² ;
-  - surface entre 5 et 10 000 m² ;
-  - vente : prix minimum 1 000 000.
-- `PropertyImageFormSet` est un `inlineformset_factory` :
-  - `extra=3`, `max_num=6`, `validate_max=True`, `can_delete=True` ;
-  - préfixe `images` ;
-  - enregistré via le service `create_property_with_images`.
-- `ContactForm` valide l'email (format + liste noire de domaines jetables).
+- `PropertyForm` valide les champs métier : prix entre 1 000 et 9 999 999 999,
+  surface entre 5 et 10 000 m², vente à partir de 1 000 000.
+- `PropertyFilterForm` valide les paramètres d'URL ; un critère invalide est
+  ignoré au lieu de provoquer une erreur 500.
+- `ContactForm` valide l'email, refuse les domaines jetables et contrôle le
+  téléphone.
+- `PropertyImageFormSet` : 6 photos maximum, modifiables à la création comme à
+  la modification. Le service garantit une seule photo principale.
 
-Le formset est rendu dans `property_form.html` avec le management form, les
-erreurs de champ et les erreurs globales. Les photos ne sont éditables qu'à la
-création (choix fonctionnel actuel).
+Traitement d'une photo envoyée (`properties/images.py`) :
+
+1. **Validation** : 5 Mo maximum, de 320 × 240 à 6 000 pixels de côté, format
+   JPEG, PNG ou WebP déterminé par le contenu et non par l'extension, décodage
+   complet pour refuser un fichier tronqué.
+2. **Réencodage en WebP**, 2 048 pixels au plus. Les octets envoyés ne sont
+   jamais conservés : les métadonnées EXIF, dont la position GPS du logement,
+   disparaissent.
+3. **Nom aléatoire** (UUID), qui ne révèle pas le nom d'origine.
+
+Un signal `post_delete` supprime le fichier avec la photo, y compris lors de la
+suppression en cascade d'une annonce.
 
 ## 6. Settings par environnement
 
@@ -112,7 +130,8 @@ config/settings/
 ├── __init__.py   # documentation du découpage
 ├── base.py       # réglages communs (apps, templates, i18n, logging…)
 ├── dev.py        # DEBUG=True, SQLite, console email, debug toolbar
-└── prod.py       # DEBUG=False, PostgreSQL, SMTP, WhiteNoise, Sentry
+├── prod.py       # DEBUG=False, PostgreSQL, SMTP, WhiteNoise, Sentry
+└── test.py       # médias temporaires, hachage rapide
 ```
 
 Sélection :
@@ -120,7 +139,7 @@ Sélection :
 - `manage.py` → `config.settings.dev` par défaut.
 - `config/wsgi.py` et `config/asgi.py` → `config.settings.prod` par défaut.
 - Surcharge possible avec `DJANGO_SETTINGS_MODULE`.
-- `pytest` utilise `config.settings.dev` (voir `pyproject.toml`).
+- `pytest` et `manage.py test` → `config.settings.test`.
 
 ### Dev : SQLite
 
@@ -156,14 +175,19 @@ par Gunicorn ; `gzip_static on` réutilise les `.gz` générés par WhiteNoise.
 
 ## 8. Sécurité
 
-- `SECRET_KEY` et `DEBUG` viennent de l'environnement.
+- `SECRET_KEY` vient de l'environnement ; la production refuse de démarrer si
+  elle est absente, courte ou réservée au développement.
+- Toute modification passe par POST avec jeton CSRF ; un GET sur ces routes est
+  refusé (405).
 - En prod : `SECURE_SSL_REDIRECT`, cookies `Secure`, HSTS, `X-Frame-Options:
   DENY`, `SECURE_CONTENT_TYPE_NOSNIFF`, `SECURE_REFERRER_POLICY`.
 - `SECURE_PROXY_SSL_HEADER` fait confiance à `X-Forwarded-Proto` fourni par
   Nginx.
 - `CSRF_TRUSTED_ORIGINS` limite les origines autorisées aux domaines HTTPS.
-- Les permissions sont vérifiées via `LoginRequiredMixin` /
-  `UserPassesTestMixin` (propriétaire de l'annonce ou de la demande).
+- Droits portés par l'annonce : tout inscrit peut publier et ne gère que ses
+  biens. `OwnerRequiredMixin` renvoie 403 aux autres utilisateurs. Il n'y a pas
+  de type de compte séparé, car une même personne peut être bailleur et chercher
+  un logement.
 - Les erreurs 500 sont envoyées aux admins et journalisées.
 
 ## 9. Observabilité
@@ -183,7 +207,11 @@ par Gunicorn ; `gzip_static on` réutilise les `.gz` générés par WhiteNoise.
   `contacts/tests/`, plus `tests/test_health.py`.
 - Couverture fonctionnelle : modèles, managers, formulaires, vues, services,
   permissions, favoris, contact, healthcheck.
-- Exécution locale : `python manage.py test` ou `pytest -q`.
+- Isolation : aucun test n'écrit dans `media/`. `conftest.py` donne à chaque
+  test un dossier temporaire ; `config.settings.test` protège aussi
+  `manage.py test`, qui ignore conftest.
+- Données de test partagées dans `tests/factories.py`.
+- Exécution locale : `pytest -q` ou `python manage.py test`.
 - CI : PostgreSQL 16, build Tailwind, `manage.py check`, `pytest`, contrôle des
   migrations et audit `pip-audit`.
 

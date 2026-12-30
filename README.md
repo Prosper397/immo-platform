@@ -119,7 +119,7 @@ Redis est démarré en parallèle pour les évolutions futures (Celery/cache).
 | Variable | Défaut | Description |
 |---|---|---|
 | `DJANGO_SETTINGS_MODULE` | `config.settings.dev` | Module de settings (`dev` ou `prod`) |
-| `SECRET_KEY` | clé de dev | **Obligatoire en prod**, longue et aléatoire |
+| `SECRET_KEY` | clé de dev | **Obligatoire en prod**, 50 caractères aléatoires minimum |
 | `DEBUG` | `True` | `False` en production |
 | `ALLOWED_HOSTS` | `127.0.0.1,localhost` | Hôtes autorisés, séparés par des virgules |
 | `CSRF_TRUSTED_ORIGINS` | origines locales | Origines HTTPS de confiance en prod |
@@ -147,7 +147,7 @@ Avec GNU Make :
 | Commande | Effet |
 |---|---|
 | `make dev` | Serveur de développement |
-| `make test` | Suite de tests Django |
+| `make test` | Suite de tests (pytest) |
 | `make lint` | `ruff check .` + `black --check .` |
 | `make format` | Correction ruff + formatage black |
 | `make audit` | Audit des dépendances avec pip-audit |
@@ -192,13 +192,17 @@ immo-platform/
 │   ├── settings/
 │   │   ├── base.py          # réglages communs
 │   │   ├── dev.py           # DEBUG, SQLite, debug toolbar
-│   │   └── prod.py          # PostgreSQL, SMTP, WhiteNoise, Sentry
+│   │   ├── prod.py          # PostgreSQL, SMTP, WhiteNoise, Sentry
+│   │   └── test.py          # médias temporaires, hachage rapide
 │   ├── health.py            # endpoint /health/
 │   ├── urls.py              # routage racine
 │   ├── asgi.py / wsgi.py
 ├── properties/              # annonces, images, favoris, managers, services
 │   ├── managers.py          # PropertyQuerySet (filtres chaînables)
-│   ├── services.py          # logique métier hors vues
+│   ├── selectors.py         # lectures (sans N+1)
+│   ├── services.py          # écritures et règles métier
+│   ├── images.py            # validation et normalisation des photos
+│   ├── permissions.py       # accès réservé au propriétaire
 │   ├── forms.py             # formulaires + formset images
 │   ├── views.py
 │   ├── migrations/
