@@ -43,6 +43,7 @@
                 </a>
                 <form method="post" action="{% url 'properties:favorite_toggle' f.property.pk %}">
                     {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
                     <button type="submit" class="btn btn-sm btn-ghost" title="Retirer des favoris">
                         <i class="fa-solid fa-heart-crack"></i>
                     </button>
@@ -63,5 +64,7 @@
         </div>
     </div>
     {% endif %}
+
+    {% include 'components/_pagination.html' %}
 
 {% endblock %}

@@ -6,6 +6,7 @@ Exposes des méthodes métier sur les annonces (Property).
 
 from decimal import Decimal
 
+from django.contrib.auth.models import AnonymousUser, User
 from django.db import models
 from django.db.models import Q
 
@@ -16,6 +17,17 @@ class PropertyQuerySet(models.QuerySet):
     def published(self) -> "PropertyQuerySet":
         """Annonces publiées uniquement."""
         return self.filter(is_published=True)
+
+    def visible_to(self, user: User | AnonymousUser) -> "PropertyQuerySet":
+        """
+        Annonces consultables par un utilisateur.
+
+        Un brouillon n'existe que pour son propriétaire : cette règle unique est
+        partagée par la fiche, les favoris et le contact.
+        """
+        if not user.is_authenticated:
+            return self.published()
+        return self.filter(Q(is_published=True) | Q(owner=user))
 
     def by_city(self, city: str) -> "PropertyQuerySet":
         """Annonces dont la ville correspond (recherche partielle)."""

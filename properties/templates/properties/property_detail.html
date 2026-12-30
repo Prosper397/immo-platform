@@ -56,6 +56,21 @@
                 </div>
             </div>
 
+            <!-- Favori -->
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'properties:favorite_toggle' property.pk %}" class="mb-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost" aria-pressed="{{ is_favorite|yesno:'true,false' }}">
+                        <i class="fa-{{ is_favorite|yesno:'solid,regular' }} fa-heart text-primary" aria-hidden="true"></i>
+                        {{ is_favorite|yesno:"Retirer des favoris,Ajouter aux favoris" }}
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="btn btn-ghost mb-4">
+                    <i class="fa-regular fa-heart text-primary" aria-hidden="true"></i> Ajouter aux favoris
+                </a>
+            {% endif %}
+
             <!-- Image principale -->
             {% if property.main_image %}
                 <div class="mb-6">

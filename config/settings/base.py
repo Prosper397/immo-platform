@@ -18,7 +18,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # ==========================================================
 # SÉCURITÉ
 # ==========================================================
-SECRET_KEY = config("SECRET_KEY", default="django-insecure-dev-key-change-me-in-production-xyz123")
+# Aucune valeur par défaut ici : dev.py fournit une clé jetable, prod.py exige
+# une vraie clé et refuse de démarrer sinon.
+SECRET_KEY = config("SECRET_KEY", default="")
 DEBUG = False
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="127.0.0.1,localhost", cast=Csv())
 

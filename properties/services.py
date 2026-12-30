@@ -30,6 +30,22 @@ def create_property_with_images(user, form, formset) -> Property:
     return property_
 
 
+def update_property_with_images(form, formset) -> Property:
+    """
+    Enregistre les modifications d'une annonce et de ses images.
+
+    Args:
+        form: PropertyForm — formulaire validé, lié à l'annonce.
+        formset: PropertyImageFormSet — ajouts, changements et suppressions.
+
+    Returns:
+        Property — l'annonce mise à jour.
+    """
+    property_: Property = form.save()
+    formset.save()
+    return property_
+
+
 def create_contact_request(property_: Property, form) -> Contact:
     """
     Enregistre une demande de contact pour une annonce donnée.

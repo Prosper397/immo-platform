@@ -72,13 +72,19 @@
                             <i class="fa-solid fa-eye"></i>
                         </a>
                         {% if c.is_read %}
-                            <a href="{% url 'contacts:mark_unread' c.pk %}" class="btn btn-sm btn-ghost" title="Marquer non lu">
-                                <i class="fa-solid fa-envelope"></i>
-                            </a>
+                            <form method="post" action="{% url 'contacts:mark_unread' c.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-ghost" title="Marquer non lu" aria-label="Marquer non lu">
+                                    <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                                </button>
+                            </form>
                         {% else %}
-                            <a href="{% url 'contacts:mark_read' c.pk %}" class="btn btn-sm btn-ghost" title="Marquer lu">
-                                <i class="fa-solid fa-check"></i>
-                            </a>
+                            <form method="post" action="{% url 'contacts:mark_read' c.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-ghost" title="Marquer lu" aria-label="Marquer lu">
+                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                </button>
+                            </form>
                         {% endif %}
                         <a href="{% url 'contacts:delete' c.pk %}" class="btn btn-sm btn-ghost" title="Supprimer">
                             <i class="fa-solid fa-trash"></i>
@@ -105,22 +111,6 @@
     </div>
 
     <!-- PAGINATION -->
-    {% if is_paginated %}
-    <nav class="mt-8 flex justify-center">
-        <div class="join">
-            {% if page_obj.has_previous %}
-                <a class="join-item btn" href="?page={{ page_obj.previous_page_number }}{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if current_q %}&q={{ current_q }}{% endif %}">
-                    <i class="fa-solid fa-chevron-left"></i>
-                </a>
-            {% endif %}
-            <span class="join-item btn btn-ghost" disabled>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-            {% if page_obj.has_next %}
-                <a class="join-item btn" href="?page={{ page_obj.next_page_number }}{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if current_q %}&q={{ current_q }}{% endif %}">
-                    <i class="fa-solid fa-chevron-right"></i>
-                </a>
-            {% endif %}
-        </div>
-    </nav>
-    {% endif %}
+    {% include 'components/_pagination.html' %}
 
 {% endblock %}

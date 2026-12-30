@@ -13,6 +13,10 @@ from decouple import Csv, config
 from .base import *  # noqa: F403
 
 DEBUG = True
+
+# Clé jetable : permet de démarrer sans .env, refusée par prod.py.
+SECRET_KEY = SECRET_KEY or "django-insecure-cle-reservee-au-developpement-local"  # noqa: F405
+
 ALLOWED_HOSTS = config(
     "ALLOWED_HOSTS",
     default="127.0.0.1,localhost,testserver",

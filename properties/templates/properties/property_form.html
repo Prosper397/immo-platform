@@ -12,7 +12,6 @@
             {% csrf_token %}
             {{ form.as_p }}
 
-            {% if not object %}
                 <div class="divider"><i class="fa-solid fa-images text-primary"></i> Photos (max 6)</div>
                 {{ image_formset.management_form }}
 
@@ -48,7 +47,6 @@
                         </div>
                     {% endfor %}
                 </div>
-            {% endif %}
 
             <div class="flex flex-wrap gap-2 mt-4">
                 <button type="submit" class="btn btn-success">

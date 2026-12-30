@@ -22,9 +22,13 @@
                         </p>
                     </div>
                 </div>
-                <a href="{% url 'properties:create' %}" class="btn btn-primary">
-                    <i class="fa-solid fa-circle-plus"></i><span>Nouvelle annonce</span>
-                </a>
+                <div class="flex flex-wrap gap-2">
+                    <a href="{% url 'accounts:profile_edit' %}" class="btn btn-ghost">Modifier mon profil</a>
+                    <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost">Mot de passe</a>
+                    <a href="{% url 'properties:create' %}" class="btn btn-primary">
+                        <i class="fa-solid fa-circle-plus"></i><span>Nouvelle annonce</span>
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -34,7 +38,7 @@
         <div class="card bg-base-100 shadow-xl">
             <div class="card-body text-center">
                 <i class="fa-solid fa-house text-3xl text-primary"></i>
-                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ properties|length }}</h3>
+                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ paginator.count }}</h3>
                 <p class="text-base-content/70 small mb-0">Annonces</p>
             </div>
         </div>
@@ -132,5 +136,7 @@
             </div>
         </div>
     {% endif %}
+
+    {% include 'components/_pagination.html' %}
 
 {% endblock %}

@@ -7,7 +7,12 @@ from decimal import Decimal
 from django import forms
 from django.test import TestCase
 
-from properties.forms import ContactForm, PropertyForm, PropertyImageFormSet
+from properties.forms import (
+    ContactForm,
+    PropertyFilterForm,
+    PropertyForm,
+    PropertyImageFormSet,
+)
 
 
 class PropertyFormTests(TestCase):
@@ -61,19 +66,34 @@ class PropertyImageFormSetTests(TestCase):
 class ContactFormTests(TestCase):
     """Tests de validation du ContactForm (email)."""
 
-    def test_clean_email_accepts_valid_address(self) -> None:
-        form = ContactForm()
-        form.cleaned_data = {"email": "jean@example.com"}
-        self.assertEqual(form.clean_email(), "jean@example.com")
+    def errors_for(self, email: str) -> dict:
+        """Erreurs du formulaire complet pour une adresse donnée."""
+        return ContactForm({"name": "Ama", "email": email, "message": "Bonjour"}).errors
 
-    def test_clean_email_rejects_invalid_format(self) -> None:
-        form = ContactForm()
-        form.cleaned_data = {"email": "not-an-email"}
-        with self.assertRaises(forms.ValidationError):
-            form.clean_email()
+    def test_email_accepts_valid_address(self) -> None:
+        self.assertNotIn("email", self.errors_for("jean@example.com"))
 
-    def test_clean_email_rejects_disposable_domain(self) -> None:
-        form = ContactForm()
-        form.cleaned_data = {"email": "john@mailinator.com"}
-        with self.assertRaises(forms.ValidationError):
-            form.clean_email()
+    def test_email_accepts_plus_alias(self) -> None:
+        self.assertNotIn("email", self.errors_for("jean+immo@gmail.com"))
+
+    def test_email_rejects_invalid_format(self) -> None:
+        self.assertIn("email", self.errors_for("not-an-email"))
+
+    def test_email_rejects_disposable_domain(self) -> None:
+        self.assertIn("email", self.errors_for("john@Mailinator.com"))
+
+
+class PropertyFilterFormTests(TestCase):
+    """Les paramètres d'URL invalides sont ignorés, les valides conservés."""
+
+    def test_invalid_values_are_ignored(self) -> None:
+        form = PropertyFilterForm({"max_price": "abc", "sort": "pirate", "city": "Lomé"})
+        self.assertEqual(form.valid_filters(), {"city": "Lomé"})
+
+    def test_empty_values_are_ignored(self) -> None:
+        self.assertEqual(PropertyFilterForm({"city": "", "max_price": ""}).valid_filters(), {})
+
+    def test_zero_max_price_is_a_real_filter(self) -> None:
+        self.assertEqual(
+            PropertyFilterForm({"max_price": "0"}).valid_filters(), {"max_price": Decimal("0")}
+        )

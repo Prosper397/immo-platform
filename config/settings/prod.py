@@ -20,6 +20,20 @@ from .base import *  # noqa: F403
 DEBUG = False
 
 # ==========================================================
+# CLÉ SECRÈTE
+# ==========================================================
+# Elle signe les sessions et les jetons : une clé absente, courte ou publiée
+# dans le dépôt permettrait d'usurper n'importe quel compte.
+SECRET_KEY_MIN_LENGTH = 50
+if len(SECRET_KEY) < SECRET_KEY_MIN_LENGTH or SECRET_KEY.startswith(
+    "django-insecure"
+):  # noqa: F405
+    raise ImproperlyConfigured(
+        "SECRET_KEY est obligatoire en production : au moins 50 caractères "
+        "aléatoires (voir deploy/README.md)."
+    )
+
+# ==========================================================
 # HÔTES & CSRF
 # ==========================================================
 ALLOWED_HOSTS = config(

@@ -10,6 +10,7 @@ from django.db.models import Q, QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.views.decorators.http import require_POST
 from django.views.generic import DeleteView, DetailView, ListView
 
 from properties.models import Contact, Property
@@ -137,6 +138,7 @@ class ContactDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
         return response
 
 
+@require_POST
 @login_required
 def mark_as_read(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     """
@@ -156,6 +158,7 @@ def mark_as_read(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     return redirect("contacts:list")
 
 
+@require_POST
 @login_required
 def mark_as_unread(request: HttpRequest, pk: int) -> HttpResponseRedirect:
     """
