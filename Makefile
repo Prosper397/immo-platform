@@ -27,7 +27,7 @@ dev:
 	$(PYTHON) manage.py runserver --settings=$(SETTINGS_DEV)
 
 test:
-	$(PYTHON) manage.py test --settings=$(SETTINGS_DEV)
+	$(PYTHON) -m pytest -q
 
 lint:
 	ruff check .

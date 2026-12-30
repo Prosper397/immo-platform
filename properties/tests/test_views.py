@@ -3,19 +3,15 @@ Tests des vues de l'application properties — Immo Platform
 """
 
 import base64
-import shutil
-import tempfile
 from decimal import Decimal
 
 from django.contrib.auth.models import AnonymousUser, User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
 from properties.context_processors import unread_messages
 from properties.models import Contact, Favorite, Property
-
-TEST_MEDIA_ROOT = tempfile.mkdtemp()
 
 
 def create_property(owner, **overrides):
@@ -113,14 +109,8 @@ class PropertyDetailViewTests(TestCase):
         self.assertFalse(Contact.objects.exists())
 
 
-@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
 class PropertyCreateViewTests(TestCase):
     """GET/POST /annonces/nouvelle/ — création d'annonce (auth requise)."""
-
-    @classmethod
-    def tearDownClass(cls) -> None:
-        super().tearDownClass()
-        shutil.rmtree(TEST_MEDIA_ROOT, ignore_errors=True)
 
     def setUp(self) -> None:
         self.user = User.objects.create_user(username="createur", password="s3curePass!23")

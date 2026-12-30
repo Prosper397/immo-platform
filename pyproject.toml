@@ -32,6 +32,7 @@ ignore = ["E501"]
 "config/settings/*.py" = ["F403", "F405"]
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "config.settings.dev"
+# --ds prime sur une variable DJANGO_SETTINGS_MODULE exportée (cas de la CI).
+addopts = "--ds=config.settings.test"
 python_files = ["test_*.py"]
 testpaths = ["properties/tests", "accounts/tests", "contacts/tests", "tests"]
