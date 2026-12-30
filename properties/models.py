@@ -2,10 +2,13 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
 
+from properties.images import property_image_path, validate_property_image
 from properties.managers import PropertyQuerySet
 
 
 class Property(models.Model):
+    """Annonce de location ou de vente, rattachée à son propriétaire."""
+
     TRANSACTION_CHOICES = [
         ("location", "Location"),
         ("vente", "Vente"),
@@ -41,30 +44,34 @@ class Property(models.Model):
         verbose_name = "Annonce"
         verbose_name_plural = "Annonces"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.title} - {self.city} ({self.get_transaction_type_display()})"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("properties:detail", kwargs={"pk": self.pk})
 
     @property
-    def main_image(self):
+    def main_image(self) -> str | None:
+        """URL de la photo principale ; exploite les photos préchargées."""
         first = self.images.first()
         return first.image.url if first else None
 
 
 class PropertyImage(models.Model):
+    """Photo d'une annonce ; la photo principale illustre les listes."""
+
     property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="images")
-    image = models.ImageField(upload_to="properties/%Y/%m/")
+    # Validateur au niveau du modèle : il protège aussi l'administration.
+    image = models.ImageField(upload_to=property_image_path, validators=[validate_property_image])
     is_main = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-is_main", "created_at"]
+        ordering = ["-is_main", "created_at", "pk"]
         verbose_name = "Photo"
         verbose_name_plural = "Photos"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Photo de {self.property.title}"
 
 
@@ -93,6 +100,8 @@ class Favorite(models.Model):
 
 
 class Contact(models.Model):
+    """Demande envoyée par un visiteur au propriétaire d'une annonce."""
+
     property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="inquiries")
     name = models.CharField(max_length=100)
     email = models.EmailField()
@@ -106,5 +115,5 @@ class Contact(models.Model):
         verbose_name = "Demande de contact"
         verbose_name_plural = "Demandes de contact"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.name} - {self.property.title}"

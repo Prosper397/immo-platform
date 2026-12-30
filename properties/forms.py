@@ -128,7 +128,7 @@ class PropertyImageForm(forms.ModelForm):
             "image": forms.ClearableFileInput(
                 attrs={
                     "class": "file-input file-input-bordered w-full",
-                    "accept": "image/*",
+                    "accept": "image/jpeg,image/png,image/webp",
                 }
             ),
             "is_main": forms.CheckboxInput(attrs={"class": "checkbox checkbox-primary"}),
@@ -150,7 +150,7 @@ PropertyImageFormSet = forms.inlineformset_factory(
 
 class ContactForm(forms.ModelForm):
     """
-    Formulaire de demande de contact (email + message).
+    Demande de contact envoyée depuis la fiche d'une annonce.
     """
 
     DISPOSABLE_EMAIL_DOMAINS = (
@@ -166,9 +166,27 @@ class ContactForm(forms.ModelForm):
     class Meta:
         model = Contact
         fields = ["name", "email", "phone", "message"]
+        labels = {"name": "Nom complet", "email": "Email", "phone": "Téléphone"}
         widgets = {
-            "message": forms.Textarea(attrs={"rows": 4}),
+            "name": forms.TextInput(attrs={"autocomplete": "name"}),
+            "email": forms.EmailInput(attrs={"autocomplete": "email"}),
+            "phone": forms.TextInput(
+                attrs={"type": "tel", "autocomplete": "tel", "placeholder": "+228 90 00 00 00"}
+            ),
+            "message": forms.Textarea(
+                attrs={"rows": 4, "placeholder": "Bonjour, ce bien m'intéresse…"}
+            ),
         }
+
+    def clean_phone(self) -> str:
+        """
+        Numéro facultatif : chiffres et séparateurs usuels, 8 chiffres minimum.
+        """
+        phone: str = self.cleaned_data["phone"]
+        digits = sum(character.isdigit() for character in phone)
+        if phone and (digits < 8 or not set(phone) <= set("0123456789 +().-")):
+            raise forms.ValidationError("Veuillez saisir un numéro de téléphone valide.")
+        return phone
 
     def clean_email(self) -> str:
         """

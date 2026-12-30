@@ -236,7 +236,7 @@
                                 C'est votre annonce. Vous ne pouvez pas vous contacter vous-même.
                             </p>
                         {% else %}
-                            <form method="post" action="{% url 'contacts:send' property.pk %}">
+                            <form method="post" action="{{ property.get_absolute_url }}">
                                 {% csrf_token %}
                                 {% if contact_form.non_field_errors %}
                                     <div class="alert alert-error">{{ contact_form.non_field_errors }}</div>

@@ -2,16 +2,15 @@
 Tests des vues de l'application properties — Immo Platform
 """
 
-import base64
 from decimal import Decimal
 
 from django.contrib.auth.models import AnonymousUser, User
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
 from properties.context_processors import unread_messages
 from properties.models import Contact, Favorite, Property
+from tests.factories import image_upload
 
 
 def create_property(owner, **overrides):
@@ -102,10 +101,11 @@ class PropertyDetailViewTests(TestCase):
 
     def test_contact_form_invalid_does_not_create_inquiry(self) -> None:
         response = self.client.post(
-            reverse("contacts:send", args=[self.property.pk]),
-            {"name": "", "email": "not-an-email", "message": ""},
+            self.property.get_absolute_url(),
+            {"name": "Kofi", "email": "not-an-email", "message": ""},
         )
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="Kofi"')
         self.assertFalse(Contact.objects.exists())
 
 
@@ -160,15 +160,10 @@ class PropertyCreateViewTests(TestCase):
 
     def test_create_post_saves_uploaded_image(self) -> None:
         self.client.force_login(self.user)
-        image = SimpleUploadedFile(
-            "photo.gif",
-            base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"),
-            content_type="image/gif",
-        )
         payload = self.valid_payload(
             **{
                 "images-TOTAL_FORMS": "1",
-                "images-0-image": image,
+                "images-0-image": image_upload(),
                 "images-0-is_main": "on",
             }
         )

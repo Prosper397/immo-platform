@@ -1,21 +1,14 @@
 """
-Context processors — Immo Platform
-
-Fournit les variables de contexte globales aux templates.
+Context processors — variables globales des templates.
 """
 
-from properties.models import Contact
+from django.http import HttpRequest
+
+from properties.selectors import unread_contacts_count
 
 
-def unread_messages(request):
-    """
-    Retourne le nombre de demandes de contact non lues
-    pour l'utilisateur connecté (propriétaire d'une annonce).
-    """
-    unread_count = 0
-    if request.user.is_authenticated:
-        unread_count = Contact.objects.filter(
-            property__owner=request.user,
-            is_read=False,
-        ).count()
-    return {"unread_messages_count": unread_count}
+def unread_messages(request: HttpRequest) -> dict[str, int]:
+    """Nombre de demandes non lues, pour le badge de la navigation."""
+    if not request.user.is_authenticated:
+        return {"unread_messages_count": 0}
+    return {"unread_messages_count": unread_contacts_count(request.user)}

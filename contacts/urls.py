@@ -5,8 +5,6 @@ from . import views
 app_name = "contacts"
 
 urlpatterns = [
-    # Envoi depuis une annonce
-    path("envoyer/<int:property_pk>/", views.send_contact, name="send"),
     # Boîte de réception
     path("", views.ContactListView.as_view(), name="list"),
     # Détail

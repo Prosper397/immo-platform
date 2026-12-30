@@ -20,7 +20,8 @@ from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
-from properties.models import Contact, Property
+from properties.models import Property
+from properties.selectors import owner_properties, owner_stats
 
 from .forms import ProfileUpdateForm, RegisterForm
 
@@ -135,76 +136,40 @@ class CustomLogoutView(LogoutView):
         return super().dispatch(request, *args, **kwargs)
 
 
-class ProfileView(LoginRequiredMixin, ListView):
-    """
-    Tableau de bord utilisateur.
+class OwnerStatsMixin:
+    """Ajoute au contexte les compteurs du propriétaire connecté."""
 
-    Affiche les annonces de l'utilisateur + statistiques.
-    """
+    def get_context_data(self, **kwargs: object) -> dict:
+        """Ajoute les compteurs d'annonces et de messages non lus."""
+        ctx = super().get_context_data(**kwargs)
+        stats = owner_stats(self.request.user)
+        ctx["total_count"] = stats.total
+        ctx["published_count"] = stats.published
+        ctx["draft_count"] = stats.drafts
+        ctx["messages_count"] = stats.unread_messages
+        return ctx
 
-    model = Property
+
+class ProfileView(LoginRequiredMixin, OwnerStatsMixin, ListView):
+    """Profil de l'utilisateur : ses informations, ses compteurs, ses annonces."""
+
     template_name = "accounts/profile.html"
     context_object_name = "properties"
     paginate_by = 12
 
     def get_queryset(self) -> QuerySet[Property]:
-        """
-        Annonces de l'utilisateur connecté, images préchargées.
-
-        Returns:
-            QuerySet[Property]: annonces triées par date décroissante.
-        """
-        return Property.objects.by_owner(self.request.user).with_images().order_by("-created_at")
-
-    def get_context_data(self, **kwargs: object) -> dict:
-        """
-        Ajoute les statistiques (publiées, brouillons, messages non lus).
-
-        Returns:
-            dict: contexte enrichi de la vue.
-        """
-        ctx = super().get_context_data(**kwargs)  # type: ignore[arg-type]
-        qs = Property.objects.by_owner(self.request.user)
-
-        ctx["published_count"] = qs.filter(is_published=True).count()
-        ctx["draft_count"] = qs.filter(is_published=False).count()
-        ctx["messages_count"] = Contact.objects.filter(
-            property__owner=self.request.user,
-            is_read=False,
-        ).count()
-
-        return ctx
+        """Annonces de l'utilisateur connecté, brouillons compris."""
+        return owner_properties(self.request.user)
 
 
-class DashboardView(LoginRequiredMixin, TemplateView):
-    """
-    Tableau de bord de l'utilisateur connecté :
-    statistiques + annonces + messages non lus.
-    """
+class DashboardView(LoginRequiredMixin, OwnerStatsMixin, TemplateView):
+    """Tableau de bord : compteurs, messages non lus et annonces."""
 
     template_name = "accounts/dashboard.html"
 
     def get_context_data(self, **kwargs: object) -> dict:
-        """
-        Prépare les annonces et compteurs du tableau de bord.
-
-        Returns:
-            dict: contexte enrichi de la vue.
-        """
-        ctx = super().get_context_data(**kwargs)  # type: ignore[arg-type]
-        user = self.request.user
-        properties_qs: QuerySet[Property] = (
-            Property.objects.by_owner(user).with_images().order_by("-created_at")
-        )
-        ctx["properties"] = properties_qs
-        ctx["published_count"] = properties_qs.filter(is_published=True).count()
-        ctx["draft_count"] = properties_qs.filter(is_published=False).count()
-        ctx["messages_count"] = Contact.objects.filter(
-            property__owner=user,
-            is_read=False,
-        ).count()
-        ctx["unread_messages_count"] = ctx["messages_count"]
-        return ctx
+        """Ajoute les annonces de l'utilisateur."""
+        return super().get_context_data(properties=owner_properties(self.request.user), **kwargs)
 
 
 class ProfileUpdateView(LoginRequiredMixin, UpdateView):

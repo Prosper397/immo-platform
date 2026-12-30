@@ -1,10 +1,13 @@
 """
-Vues de l'application properties — Immo Platform
+Vues de l'application properties — Immo Platform.
+
+Une vue traduit HTTP : elle valide un formulaire, délègue la lecture à un
+sélecteur ou l'écriture à un service, puis choisit la réponse.
 """
 
 from django import forms
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
@@ -19,122 +22,66 @@ from django.views.generic import (
     View,
 )
 
-from .forms import ContactForm, PropertyFilterForm, PropertyForm, PropertyImageFormSet
-from .models import Contact, Favorite, Property
-from .services import (
-    create_contact_request,
-    create_property_with_images,
-    send_contact_email,
-    update_property_with_images,
-)
+from properties import selectors, services
+from properties.forms import ContactForm, PropertyFilterForm, PropertyForm, PropertyImageFormSet
+from properties.models import Favorite, Property
+from properties.permissions import OwnerRequiredMixin
 
 
 class HomeView(ListView):
-    """
-    Page d'accueil : liste des annonces publiées (paginée).
-    """
+    """Page d'accueil : dernières annonces publiées."""
 
-    model = Property
     template_name = "properties/home.html"
     context_object_name = "properties"
     paginate_by = 6
 
     def get_queryset(self) -> QuerySet[Property]:
-        """
-        Annonces publiées, les plus récentes d'abord, images préchargées.
-
-        Returns:
-            QuerySet[Property]: queryset des annonces publiées.
-        """
-        return Property.objects.published().with_images()
+        """Annonces publiées, les plus récentes d'abord."""
+        return selectors.latest_properties()
 
 
 class PropertyListView(ListView):
-    """
-    Liste des annonces avec filtres, recherche et tri.
-    """
+    """Liste des annonces avec filtres, recherche et tri."""
 
-    model = Property
     template_name = "properties/property_list.html"
     context_object_name = "properties"
     paginate_by = 9
 
     def get_queryset(self) -> QuerySet[Property]:
-        """
-        Applique les filtres (city, transaction, type, max_price, q),
-        puis le tri (price_asc, price_desc, newest).
+        """Annonces correspondant aux critères valides de l'URL."""
+        self.filter_form = PropertyFilterForm(self.request.GET)
+        return selectors.search_properties(self.filter_form.valid_filters())
 
-        Returns:
-            QuerySet[Property]: queryset filtré et trié.
-        """
-        qs: QuerySet[Property] = Property.objects.published().with_owner_and_images()
-        filters = PropertyFilterForm(self.request.GET).valid_filters()
-
-        if "city" in filters:
-            qs = qs.by_city(filters["city"])
-        if "transaction_type" in filters:
-            qs = qs.by_transaction(filters["transaction_type"])
-        if "property_type" in filters:
-            qs = qs.by_property_type(filters["property_type"])
-        if "max_price" in filters:
-            qs = qs.by_max_price(filters["max_price"])
-        if "q" in filters:
-            qs = qs.search(filters["q"])
-
-        ordering = {"price_asc": "price", "price_desc": "-price"}
-        return qs.order_by(ordering.get(filters.get("sort"), "-created_at"))
+    def get_context_data(self, **kwargs: object) -> dict:
+        """Ajoute le formulaire de filtres."""
+        return super().get_context_data(filter_form=self.filter_form, **kwargs)
 
 
 class PropertyDetailView(DetailView):
-    """
-    Fiche détail d'une annonce + formulaire de contact.
-    """
+    """Fiche d'une annonce, avec son formulaire de contact."""
 
-    model = Property
     template_name = "properties/property_detail.html"
     context_object_name = "property"
 
     def get_queryset(self) -> QuerySet[Property]:
-        """
-        Annonces publiées, plus les brouillons du propriétaire connecté.
-
-        Returns:
-            QuerySet[Property]: queryset des annonces consultables.
-        """
-        return Property.objects.visible_to(self.request.user).with_owner_and_images()
+        """Annonces publiées, plus les brouillons de l'utilisateur."""
+        return selectors.visible_properties(self.request.user)
 
     def get_context_data(self, **kwargs: object) -> dict:
-        """
-        Ajoute le formulaire de contact et l'état favori au contexte.
-
-        Returns:
-            dict: contexte de la vue.
-        """
-        ctx = super().get_context_data(**kwargs)  # type: ignore[arg-type]
-        ctx["contact_form"] = ContactForm()
-        ctx["is_favorite"] = (
-            self.request.user.is_authenticated
-            and self.object.favorites.filter(user=self.request.user).exists()
-        )
-        return ctx
+        """Ajoute le formulaire de contact et l'état favori."""
+        kwargs.setdefault("contact_form", ContactForm())
+        kwargs["is_favorite"] = selectors.is_favorite(self.request.user, self.object)
+        return super().get_context_data(**kwargs)
 
     def post(self, request: HttpRequest, *args: object, **kwargs: object) -> HttpResponse:
-        """
-        Enregistre une demande de contact envoyée depuis la fiche annonce.
-
-        Returns:
-            HttpResponse: redirection (succès) ou formulaire réaffiché (erreur).
-        """
+        """Envoie une demande de contact, ou réaffiche la saisie et ses erreurs."""
         self.object = self.get_object()
         form = ContactForm(request.POST)
         if form.is_valid():
-            contact: Contact = create_contact_request(self.object, form)
-            send_contact_email(contact)
-            messages.success(request, "Votre message a bien été envoyé !")
-            return redirect(self.object.get_absolute_url())
-        ctx = self.get_context_data()
-        ctx["contact_form"] = form
-        return self.render_to_response(ctx)
+            services.submit_contact_request(self.object, form, request.user)
+            messages.success(request, "Votre message a bien été envoyé au propriétaire.")
+            return redirect(self.object)
+        return self.render_to_response(self.get_context_data(contact_form=form))
 
 
 class PropertyImageFormSetMixin:
@@ -145,6 +92,14 @@ class PropertyImageFormSetMixin:
     """
 
     object: Property | None
+
+    def get_edited_object(self) -> Property | None:
+        """Annonce modifiée, ou None lors d'une création."""
+        raise NotImplementedError
+
+    def save(self, form: PropertyForm, formset: forms.BaseInlineFormSet) -> Property:
+        """Enregistre l'annonce et ses photos."""
+        raise NotImplementedError
 
     def get_image_formset(self) -> forms.BaseInlineFormSet:
         """Construit le formset photo lié à la requête et à l'annonce courantes."""
@@ -160,29 +115,20 @@ class PropertyImageFormSetMixin:
             kwargs["image_formset"] = self.get_image_formset()
         return super().get_context_data(**kwargs)
 
-    def get_edited_object(self) -> Property | None:
-        """Annonce modifiée, ou None lors d'une création."""
-        raise NotImplementedError
-
-    def save(self, form: PropertyForm, formset: forms.BaseInlineFormSet) -> Property:
-        """Enregistre l'annonce et ses photos."""
-        raise NotImplementedError
-
     def post(self, request: HttpRequest, *args: object, **kwargs: object) -> HttpResponse:
         """Enregistre si les deux formulaires sont valides, sinon les réaffiche."""
         self.object = self.get_edited_object()
         form = self.get_form()
         formset = self.get_image_formset()
-        # Les deux validations sont évaluées pour afficher toutes les erreurs.
+        # Liste et non ``and`` : les deux validations s'exécutent, pour afficher
+        # toutes les erreurs en une fois.
         if all([form.is_valid(), formset.is_valid()]):
-            return redirect(self.save(form, formset).get_absolute_url())
+            return redirect(self.save(form, formset))
         return self.render_to_response(self.get_context_data(form=form, image_formset=formset))
 
 
 class PropertyCreateView(LoginRequiredMixin, PropertyImageFormSetMixin, CreateView):
-    """
-    Création d'une annonce (réservée aux utilisateurs connectés).
-    """
+    """Création d'une annonce (tout utilisateur connecté)."""
 
     model = Property
     form_class = PropertyForm
@@ -193,8 +139,8 @@ class PropertyCreateView(LoginRequiredMixin, PropertyImageFormSetMixin, CreateVi
         return None
 
     def save(self, form: PropertyForm, formset: forms.BaseInlineFormSet) -> Property:
-        """Crée l'annonce et ses photos pour l'utilisateur connecté."""
-        property_ = create_property_with_images(self.request.user, form, formset)
+        """Crée l'annonce pour l'utilisateur connecté."""
+        property_ = services.create_property_with_images(self.request.user, form, formset)
         messages.success(
             self.request,
             (
@@ -206,99 +152,40 @@ class PropertyCreateView(LoginRequiredMixin, PropertyImageFormSetMixin, CreateVi
         return property_
 
 
-class PropertyUpdateView(
-    LoginRequiredMixin, UserPassesTestMixin, PropertyImageFormSetMixin, UpdateView
-):
-    """
-    Modification d'une annonce et de ses photos (réservée au propriétaire).
-    """
+class PropertyUpdateView(OwnerRequiredMixin, PropertyImageFormSetMixin, UpdateView):
+    """Modification d'une annonce et de ses photos (propriétaire seul)."""
 
     model = Property
     form_class = PropertyForm
     template_name = "properties/property_form.html"
-
-    def get_queryset(self) -> QuerySet[Property]:
-        """
-        Charge l'annonce avec son propriétaire (vérification de permission).
-
-        Returns:
-            QuerySet[Property]: queryset préchargé.
-        """
-        return Property.objects.with_owner()
-
-    def test_func(self) -> bool:
-        """
-        L'utilisateur doit être le propriétaire de l'annonce.
-
-        Returns:
-            bool: True si autorisé.
-        """
-        return self.get_object().owner == self.request.user
 
     def get_edited_object(self) -> Property:
         """Annonce désignée par l'URL."""
         return self.get_object()
 
     def save(self, form: PropertyForm, formset: forms.BaseInlineFormSet) -> Property:
-        """Enregistre les modifications de l'annonce et de ses photos."""
-        property_ = update_property_with_images(form, formset)
+        """Enregistre les modifications."""
+        property_ = services.update_property_with_images(form, formset)
         messages.success(self.request, "Annonce mise à jour.")
         return property_
 
 
-class PropertyDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
-    """
-    Suppression d'une annonce (réservée au propriétaire).
-    """
+class PropertyDeleteView(OwnerRequiredMixin, DeleteView):
+    """Suppression d'une annonce (propriétaire seul)."""
 
     model = Property
     template_name = "properties/property_confirm_delete.html"
     success_url = reverse_lazy("properties:list")
 
-    def get_queryset(self) -> QuerySet[Property]:
-        """
-        Charge l'annonce avec son propriétaire (vérification de permission).
-
-        Returns:
-            QuerySet[Property]: queryset préchargé.
-        """
-        return Property.objects.with_owner()
-
-    def test_func(self) -> bool:
-        """
-        L'utilisateur doit être le propriétaire de l'annonce.
-
-        Returns:
-            bool: True si autorisé.
-        """
-        return self.get_object().owner == self.request.user
-
 
 class PropertyFavoriteToggleView(LoginRequiredMixin, View):
-    """
-    Ajoute ou retire une annonce des favoris de l'utilisateur connecté.
-    """
+    """Ajoute ou retire une annonce des favoris de l'utilisateur connecté."""
 
-    def post(
-        self,
-        request: HttpRequest,
-        pk: int,
-        *args: object,
-        **kwargs: object,
-    ) -> HttpResponseRedirect:
-        """
-        Bascule l'état favori d'une annonce consultable par l'utilisateur.
+    def post(self, request: HttpRequest, pk: int) -> HttpResponseRedirect:
+        """Bascule le favori, puis revient à la page d'origine ou à la fiche."""
+        property_ = get_object_or_404(selectors.visible_properties(request.user), pk=pk)
+        services.toggle_favorite(request.user, property_)
 
-        Returns:
-            HttpResponseRedirect: page d'origine (``next``) ou fiche de l'annonce.
-        """
-        property_: Property = get_object_or_404(Property.objects.visible_to(request.user), pk=pk)
-        favorite, created = Favorite.objects.get_or_create(
-            user=request.user,
-            property=property_,
-        )
-        if not created:
-            favorite.delete()
         next_url: str = request.POST.get("next", "")
         # Refuse une URL externe : évite une redirection ouverte.
         if url_has_allowed_host_and_scheme(
@@ -309,30 +196,12 @@ class PropertyFavoriteToggleView(LoginRequiredMixin, View):
 
 
 class PropertyFavoritesListView(LoginRequiredMixin, ListView):
-    """
-    Liste des annonces favorisées par l'utilisateur connecté.
-    """
+    """Annonces favorites de l'utilisateur connecté."""
 
-    model = Favorite
     template_name = "properties/favorites.html"
     context_object_name = "favorites"
     paginate_by = 12
 
     def get_queryset(self) -> QuerySet[Favorite]:
-        """
-        Favoris encore consultables, avec annonce et images préchargées.
-
-        Une annonce dépubliée disparaît de la liste sans perdre le favori.
-
-        Returns:
-            QuerySet[Favorite]: favoris triés par date décroissante.
-        """
-        return (
-            Favorite.objects.filter(
-                user=self.request.user,
-                property__in=Property.objects.visible_to(self.request.user),
-            )
-            .select_related("property__owner")
-            .prefetch_related("property__images")
-            .order_by("-created_at")
-        )
+        """Favoris encore consultables, les plus récents d'abord."""
+        return selectors.visible_favorites(self.request.user)

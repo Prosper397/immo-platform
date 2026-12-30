@@ -150,8 +150,9 @@ LOGOUT_REDIRECT_URL = "properties:home"
 # ==========================================================
 # EMAIL
 # ==========================================================
-# Remplacé par le backend console en dev et SMTP en prod.
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Console par défaut, SMTP en prod. MAILERS remplace les réglages EMAIL_*,
+# dépréciés depuis Django 6.1.
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@immo-platform.local")
 
 # ==========================================================
