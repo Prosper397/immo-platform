@@ -1,0 +1,15 @@
+/*
+ * Point d'entrée unique du design system.
+ *
+ * Les couches (@layer) fixent la priorité une fois pour toutes : une couche
+ * l'emporte sur les précédentes quelle que soit la spécificité des sélecteurs.
+ * Aucun !important n'est donc nécessaire, hors préférence d'accessibilité.
+ *
+ * Aucune compilation : ces fichiers sont servis tels quels.
+ */
+@layer tokens, base, components, utilities;
+
+@import url("tokens.css") layer(tokens);
+@import url("base.css") layer(base);
+@import url("components.css") layer(components);
+@import url("utilities.css") layer(utilities);

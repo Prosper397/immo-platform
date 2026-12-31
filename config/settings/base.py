@@ -50,9 +50,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
-    # Tailwind CSS v4 + daisyUI
-    "tailwind",
-    "theme",
     # Apps locales
     "properties",
     "accounts",
@@ -121,6 +118,9 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = "fr-fr"
 TIME_ZONE = "Africa/Lome"
 USE_I18N = True
+# Interface en français seulement : sans cette liste, Django traduirait ses
+# messages de formulaire dans la langue du navigateur.
+LANGUAGES = [("fr", "Français")]
 USE_TZ = True
 
 LOCALE_PATHS = [BASE_DIR / "locale"]
@@ -196,8 +196,3 @@ LOGGING = {
 # ==========================================================
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
-
-# ==========================================================
-# TAILWIND
-# ==========================================================
-TAILWIND_APP_NAME = "theme"

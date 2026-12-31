@@ -39,6 +39,10 @@ class HomeView(ListView):
         """Annonces publiées, les plus récentes d'abord."""
         return selectors.latest_properties()
 
+    def get_context_data(self, **kwargs: object) -> dict:
+        """Ajoute les types de bien proposés en accès direct."""
+        return super().get_context_data(property_types=Property.TYPE_CHOICES, **kwargs)
+
 
 class PropertyListView(ListView):
     """Liste des annonces avec filtres, recherche et tri."""
@@ -53,8 +57,12 @@ class PropertyListView(ListView):
         return selectors.search_properties(self.filter_form.valid_filters())
 
     def get_context_data(self, **kwargs: object) -> dict:
-        """Ajoute le formulaire de filtres."""
-        return super().get_context_data(filter_form=self.filter_form, **kwargs)
+        """Ajoute le formulaire de filtres et les critères actifs."""
+        return super().get_context_data(
+            filter_form=self.filter_form,
+            active_filters=self.filter_form.active_filters(),
+            **kwargs,
+        )
 
 
 class PropertyDetailView(DetailView):

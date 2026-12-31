@@ -11,7 +11,6 @@ exclude = '''
 /(
     \.venv
   | venv
-  | node_modules
   | migrations
   | static
 )/
@@ -20,7 +19,7 @@ exclude = '''
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-exclude = [".venv", "venv", "node_modules", "migrations", "static"]
+exclude = [".venv", "venv", "migrations", "static"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

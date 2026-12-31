@@ -1,116 +1,61 @@
 {% extends "base.html" %}
 
-{% block title %}Messages reçus — Immo Platform{% endblock %}
+{% block title %}Messages reçus | Immo Platform{% endblock %}
 
 {% block content %}
+    <div class="stack">
+        <h1>Messages reçus</h1>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 class="text-3xl font-bold mb-0">
-            <i class="fa-solid fa-inbox text-primary mr-2"></i> Messages reçus
-        </h1>
-        <span class="badge badge-primary badge-lg">
-            {{ total_count }} message{{ total_count|pluralize }}
-        </span>
-    </div>
+        <nav class="tabs" aria-label="Filtrer les messages">
+            <a href="{% querystring filter=None page=None %}" class="tabs__link" {% if not current_filter %}aria-current="page"{% endif %}>Tous ({{ total_count }})</a>
+            <a href="{% querystring filter='unread' page=None %}" class="tabs__link" {% if current_filter == 'unread' %}aria-current="page"{% endif %}>Non lus ({{ unread_count }})</a>
+            <a href="{% querystring filter='read' page=None %}" class="tabs__link" {% if current_filter == 'read' %}aria-current="page"{% endif %}>Lus ({{ read_count }})</a>
+        </nav>
 
-    <!-- FILTRES -->
-    <div class="flex flex-wrap gap-2 mb-6">
-        <a href="{% url 'contacts:list' %}"
-           class="btn btn-sm {% if not current_filter %}btn-primary{% else %}btn-ghost{% endif %}">
-            <i class="fa-solid fa-list"></i> Tous ({{ total_count }})
-        </a>
-        <a href="?filter=unread"
-           class="btn btn-sm {% if current_filter == 'unread' %}btn-primary{% else %}btn-ghost{% endif %}">
-            <i class="fa-solid fa-envelope"></i> Non lus ({{ unread_count }})
-        </a>
-        <a href="?filter=read"
-           class="btn btn-sm {% if current_filter == 'read' %}btn-primary{% else %}btn-ghost{% endif %}">
-            <i class="fa-solid fa-envelope-open"></i> Lus ({{ read_count }})
-        </a>
-    </div>
+        <form method="get" class="search-bar" role="search">
+            {% if current_filter %}<input type="hidden" name="filter" value="{{ current_filter }}">{% endif %}
+            <div class="field">
+                <label class="visually-hidden" for="message-search">Rechercher dans les messages</label>
+                <input type="search" id="message-search" name="q" value="{{ current_q }}" placeholder="Nom, email, annonce…">
+            </div>
+            <button type="submit" class="btn btn--primary btn--icon" aria-label="Rechercher">{% include "components/_icon.html" with name="search" %}</button>
+        </form>
 
-    <!-- RECHERCHE -->
-    <form method="get" class="mb-6">
-        <div class="join w-full">
-            <input type="text" name="q" value="{{ current_q }}" placeholder="Rechercher par nom, email, message ou annonce…"
-                class="input input-bordered join-item w-full" />
-            <button type="submit" class="btn btn-primary join-item" title="Rechercher">
-                <i class="fa-solid fa-magnifying-glass"></i>
-            </button>
-            {% if current_q %}
-                <a href="{% url 'contacts:list' %}{% if current_filter %}?filter={{ current_filter }}{% endif %}"
-                    class="btn btn-ghost join-item" title="Effacer">
-                    <i class="fa-solid fa-xmark"></i>
-                </a>
-            {% endif %}
-        </div>
-    </form>
-
-    <!-- LISTE DES MESSAGES -->
-    <div class="grid gap-4">
-        {% for c in contacts %}
-        <div class="card bg-base-100 shadow-sm {% if not c.is_read %}border-l-4 border-primary{% endif %}">
-            <div class="card-body">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="flex-1 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2 mb-1">
-                            {% if not c.is_read %}
-                                <span class="badge badge-primary"><i class="fa-solid fa-circle"></i> Nouveau</span>
-                            {% endif %}
-                            <strong><i class="fa-solid fa-user text-primary"></i> {{ c.name }}</strong>
-                            <small class="text-base-content/60">— {{ c.email }}</small>
+        {% if contacts %}
+            <ul class="list">
+                {% for contact in contacts %}
+                    <li class="list__item{% if not contact.is_read %} list__item--unread{% endif %}">
+                        <div class="list__content">
+                            <div class="cluster">
+                                <h2 class="list__title"><a href="{% url 'contacts:detail' contact.pk %}">{{ contact.name }}</a></h2>
+                                {% if not contact.is_read %}<span class="badge badge--new">Nouveau</span>{% endif %}
+                            </div>
+                            <p>{{ contact.message|truncatechars:140 }}</p>
+                            <p class="text-muted">{{ contact.property.title }}, le {{ contact.created_at|date:"j F Y à H:i" }}</p>
                         </div>
-                        <p class="mb-1 small">{{ c.message|truncatechars:140 }}</p>
-                        <small class="text-base-content/60">
-                            <i class="fa-solid fa-house"></i> {{ c.property.title }}
-                            &nbsp;|&nbsp;
-                            <i class="fa-solid fa-clock"></i> {{ c.created_at|date:"d/m/Y H:i" }}
-                        </small>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <a href="{% url 'contacts:detail' c.pk %}" class="btn btn-sm btn-primary" title="Voir">
-                            <i class="fa-solid fa-eye"></i>
-                        </a>
-                        {% if c.is_read %}
-                            <form method="post" action="{% url 'contacts:mark_unread' c.pk %}">
+                        <div class="list__actions">
+                            <form method="post" action="{% if contact.is_read %}{% url 'contacts:mark_unread' contact.pk %}{% else %}{% url 'contacts:mark_read' contact.pk %}{% endif %}">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-ghost" title="Marquer non lu" aria-label="Marquer non lu">
-                                    <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                                <button type="submit" class="btn btn--ghost">
+                                    {% if contact.is_read %}
+                                        {% include "components/_icon.html" with name="mail" %} Marquer non lu
+                                    {% else %}
+                                        {% include "components/_icon.html" with name="mail-open" %} Marquer lu
+                                    {% endif %}
                                 </button>
                             </form>
-                        {% else %}
-                            <form method="post" action="{% url 'contacts:mark_read' c.pk %}">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-ghost" title="Marquer lu" aria-label="Marquer lu">
-                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
-                                </button>
-                            </form>
-                        {% endif %}
-                        <a href="{% url 'contacts:delete' c.pk %}" class="btn btn-sm btn-ghost" title="Supprimer">
-                            <i class="fa-solid fa-trash"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-        {% empty %}
-        <div class="card bg-base-100 shadow-xl">
-            <div class="card-body text-center py-10">
-                <i class="fa-solid fa-inbox text-4xl text-base-content/50 mb-3"></i>
-                <h2 class="text-xl font-bold mb-2">Aucun message</h2>
-                <p class="text-base-content/70 mb-0">
-                    {% if current_q %}
-                        Aucun résultat pour « {{ current_q }} ».
-                    {% else %}
-                        Vous n'avez reçu aucun message pour le moment.
-                    {% endif %}
-                </p>
-            </div>
-        </div>
-        {% endfor %}
+                            <a href="{% url 'contacts:delete' contact.pk %}" class="btn btn--danger btn--icon" title="Supprimer" aria-label="Supprimer le message de {{ contact.name }}" data-confirm="Le message de {{ contact.name }} sera supprimé.">{% include "components/_icon.html" with name="trash" %}</a>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% include "components/_pagination.html" %}
+        {% elif current_q %}
+            {% include "components/_empty_state.html" with title="Aucun message trouvé" text="Essayez un autre nom, une autre adresse email ou le titre d'une annonce." %}
+        {% elif current_filter %}
+            {% include "components/_empty_state.html" with title="Rien dans cet onglet" text="Vos autres messages sont dans l'onglet « Tous »." %}
+        {% else %}
+            {% include "components/_empty_state.html" with title="Votre messagerie est vide" text="Les demandes envoyées depuis vos annonces arriveront ici." %}
+        {% endif %}
     </div>
-
-    <!-- PAGINATION -->
-    {% include 'components/_pagination.html' %}
-
 {% endblock %}

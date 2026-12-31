@@ -1,0 +1,7 @@
+{# Compteurs du propriétaire, fournis par OwnerStatsMixin. #}
+<div class="grid grid--tiles">
+    <div class="stat"><span class="stat__value">{{ total_count }}</span><span class="stat__label">Annonce{{ total_count|pluralize }}</span></div>
+    <div class="stat"><span class="stat__value">{{ published_count }}</span><span class="stat__label">Publiée{{ published_count|pluralize }}</span></div>
+    <div class="stat"><span class="stat__value">{{ draft_count }}</span><span class="stat__label">Brouillon{{ draft_count|pluralize }}</span></div>
+    <a class="stat" href="{% url 'contacts:list' %}?filter=unread"><span class="stat__value">{{ messages_count }}</span><span class="stat__label">Message{{ messages_count|pluralize }} non lu{{ messages_count|pluralize }}</span></a>
+</div>

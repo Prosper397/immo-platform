@@ -1,0 +1,1 @@
+{% load humanize %}<span class="price{% if large %} price--lg{% endif %}">{{ property.price|floatformat:0|intcomma }} FCFA{% if property.transaction_type == 'location' %} <small>/ mois</small>{% endif %}</span>

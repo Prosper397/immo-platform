@@ -1,58 +1,26 @@
-<footer class="bg-base-200 border-t border-base-300 mt-16">
-    <div class="container mx-auto px-4 sm:px-6 max-w-7xl py-12">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-
-            <!-- Marque -->
-            <div>
-                <div class="flex items-center gap-2 text-xl font-bold mb-3">
-                    <i class="fa-solid fa-building text-primary"></i>
-                    <span>Immo</span>
-                </div>
-                <p class="text-sm text-base-content/60 leading-relaxed">
-                    Location et vente d'appartements, studios et villas.
-                </p>
+<footer class="footer">
+    <div class="container">
+        <div class="footer__grid">
+            <div class="stack stack--sm">
+                <span class="brand">{% include "components/_icon.html" with name="brand" %} Immo Platform</span>
+                <p>Location et vente d'appartements, de studios, de maisons et de terrains, en direct avec les propriétaires.</p>
             </div>
-
-            <!-- Liens -->
+            <nav aria-labelledby="footer-explorer">
+                <h2 class="footer__title" id="footer-explorer">Explorer</h2>
+                <ul>
+                    <li><a class="footer__link" href="{% url 'properties:list' %}?transaction_type=location">Biens à louer</a></li>
+                    <li><a class="footer__link" href="{% url 'properties:list' %}?transaction_type=vente">Biens à vendre</a></li>
+                    <li><a class="footer__link" href="{% url 'properties:create' %}">Publier une annonce</a></li>
+                </ul>
+            </nav>
             <div>
-                <h5 class="font-semibold text-sm uppercase tracking-wide text-base-content/60 mb-4">
-                    Liens
-                </h5>
-                <ul class="space-y-2 text-sm">
-                    <li>
-                        <a href="{% url 'properties:list' %}" class="hover:text-primary transition-colors">
-                            Annonces
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{% url 'properties:create' %}" class="hover:text-primary transition-colors">
-                            Publier
-                        </a>
-                    </li>
+                <h2 class="footer__title">Nous joindre</h2>
+                <ul>
+                    <li><a class="footer__link" href="mailto:contact@immo.com">contact@immo.com</a></li>
+                    <li><a class="footer__link" href="tel:+22890000000">+228 90 00 00 00</a></li>
                 </ul>
             </div>
-
-            <!-- Contact -->
-            <div>
-                <h5 class="font-semibold text-sm uppercase tracking-wide text-base-content/60 mb-4">
-                    Contact
-                </h5>
-                <ul class="space-y-2 text-sm text-base-content/70">
-                    <li>
-                        <i class="fa-solid fa-envelope mr-2 text-primary"></i>
-                        contact@immo.com
-                    </li>
-                    <li>
-                        <i class="fa-solid fa-phone mr-2 text-primary"></i>
-                        +228 90 00 00 00
-                    </li>
-                </ul>
-            </div>
-
         </div>
-
-        <div class="border-t border-base-300 mt-8 pt-6 text-center text-xs text-base-content/50">
-            © {% now "Y" %} Immo Platform — Tous droits réservés.
-        </div>
+        <p class="footer__legal">© {% now "Y" %} Immo Platform. Tous droits réservés.</p>
     </div>
 </footer>

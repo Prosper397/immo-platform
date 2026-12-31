@@ -1,77 +1,65 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block content %}
+{% block title %}Immo Platform | Louer et acheter en direct{% endblock %}
 
-    <!-- HERO -->
-    <section class="py-8">
-        <div class="hero bg-primary text-primary-content rounded-3xl">
-            <div class="hero-content">
-                <h1 class="text-4xl md:text-5xl font-extrabold">
-                    <i class="fa-solid fa-house-chimney"></i> Trouvez votre prochain logement
-                </h1>
-                <p class="py-4 text-lg opacity-90 max-w-2xl">
-                    Location et vente d'appartements, studios et villas — en toute simplicité.
-                </p>
-                <a href="{% url 'properties:list' %}" class="btn btn-secondary btn-lg">
-                    <i class="fa-solid fa-magnifying-glass"></i> Voir les annonces
-                </a>
+{% block main %}
+    <section class="hero">
+        <div class="container hero__inner">
+            <div class="hero__copy stack">
+                <h1 class="hero__title">Un lieu à vivre, <em>pas seulement</em> une adresse</h1>
+                <p class="hero__lead">Appartements, villas et terrains à louer ou à acheter. Vous échangez directement avec le propriétaire.</p>
+                <form class="search-panel" method="get" action="{% url 'properties:list' %}" role="search" aria-label="Rechercher un bien">
+                    <div class="field">
+                        <label class="field__label" for="hero-city">Ville</label>
+                        <input type="text" id="hero-city" name="city" placeholder="Lomé, Kpalimé…" autocomplete="address-level2">
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="hero-transaction">Vous souhaitez</label>
+                        <select id="hero-transaction" name="transaction_type">
+                            <option value="">Louer ou acheter</option>
+                            <option value="location">Louer</option>
+                            <option value="vente">Acheter</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn--accent">{% include "components/_icon.html" with name="search" %} Rechercher</button>
+                </form>
             </div>
+            <img class="hero__art" src="{% static 'img/residence.svg' %}" alt="" width="640" height="470">
         </div>
     </section>
 
-    <!-- ANNONCES RÉCENTES -->
-    <section class="py-8">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-            <h2 class="text-2xl font-bold">
-                <i class="fa-solid fa-star text-primary mr-2"></i> Annonces récentes
-            </h2>
-            <a href="{% url 'properties:list' %}" class="btn btn-ghost btn-sm">
-                Toutes les annonces
-            </a>
+    <section class="container section" aria-labelledby="recent-title">
+        <div class="page-header">
+            <h2 id="recent-title">Dernières annonces</h2>
+            <a href="{% url 'properties:list' %}" class="btn btn--ghost">Toutes les annonces {% include "components/_icon.html" with name="arrow-right" modifier="arrow" %}</a>
         </div>
-
         {% if properties %}
-        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {% for p in properties %}
-            <div class="card bg-base-100 shadow-xl">
-                {% if p.main_image %}
-                    <figure>
-                        <img src="{{ p.main_image }}" class="h-56 w-full object-cover" alt="{{ p.title }}">
-                    </figure>
-                {% else %}
-                    <div class="h-56 bg-base-200 flex items-center justify-center">
-                        <i class="fa-solid fa-image text-base-content/50 text-4xl"></i>
-                    </div>
-                {% endif %}
-                <div class="card-body">
-                    <span class="badge badge-{% if p.transaction_type == 'location' %}info{% else %}success{% endif %} mb-2">
-                        <i class="fa-solid fa-tag"></i> {{ p.get_transaction_type_display }}
-                    </span>
-                    <h3 class="card-title text-lg">{{ p.title }}</h3>
-                    <p class="text-base-content/70 mb-1">
-                        <i class="fa-solid fa-location-dot text-primary"></i> {{ p.city }}
-                    </p>
-                    <p class="text-sm text-base-content/70">
-                        <i class="fa-solid fa-ruler-combined text-primary"></i> {{ p.surface }} m²
-                        &nbsp;<i class="fa-solid fa-door-open text-primary"></i>{{ p.rooms }} pièces
-                    </p>
-                </div>
-                <div class="card-actions justify-end">
-                    <a href="{{ p.get_absolute_url }}" class="btn btn-primary btn-sm">
-                        <i class="fa-solid fa-eye"></i> Voir le détail
-                    </a>
-                </div>
+            <div class="grid">
+                {% for property in properties %}<div class="reveal">{% include "components/_card.html" %}</div>{% endfor %}
             </div>
-            {% endfor %}
-        </div>
         {% else %}
-        <div class="card bg-base-100 shadow-xl">
-            <div class="card-body text-center py-10">
-                <i class="fa-solid fa-inbox text-4xl text-base-content/50 mb-3"></i>
-                <p class="text-base-content/70">Aucune annonce pour le moment.</p>
-            </div>
-        </div>
+            {% url 'properties:create' as create_url %}
+            {% include "components/_empty_state.html" with title="Les premières annonces arrivent" text="Aucun bien n'est publié pour l'instant. Le vôtre pourrait être le premier." url=create_url label="Publier une annonce" %}
         {% endif %}
     </section>
 
+    <section class="container section stack" aria-labelledby="types-title">
+        <h2 id="types-title">Quel type de bien cherchez-vous ?</h2>
+        <nav class="grid grid--tiles" aria-labelledby="types-title">
+            {% for value, label in property_types %}
+                <a class="type-link" href="{% url 'properties:list' %}?property_type={{ value }}">{{ label }} {% include "components/_icon.html" with name="arrow-right" %}</a>
+            {% endfor %}
+        </nav>
+    </section>
+
+    <section class="container">
+        <div class="banner">
+            <div class="stack stack--sm">
+                <h2>Vous avez un bien à louer ou à vendre ?</h2>
+                <p>Ajoutez vos photos, fixez votre prix et recevez les demandes dans votre messagerie. La position GPS contenue dans vos photos est effacée.</p>
+            </div>
+            <a href="{% url 'properties:create' %}" class="btn">Publier une annonce {% include "components/_icon.html" with name="arrow-right" modifier="arrow" %}</a>
+        </div>
+    </section>
 {% endblock %}

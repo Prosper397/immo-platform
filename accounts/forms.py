@@ -11,7 +11,7 @@ class RegisterForm(UserCreationForm):
     """Formulaire d'inscription avec email obligatoire."""
 
     email = forms.EmailField(
-        required=True, widget=forms.EmailInput(attrs={"class": "form-control"})
+        label="Adresse email", widget=forms.EmailInput(attrs={"autocomplete": "email"})
     )
 
     class Meta:
@@ -32,9 +32,9 @@ class ProfileUpdateForm(forms.ModelForm):
         model = User
         fields = ["first_name", "last_name", "email"]
         widgets = {
-            "first_name": forms.TextInput(attrs={"class": "form-control"}),
-            "last_name": forms.TextInput(attrs={"class": "form-control"}),
-            "email": forms.EmailInput(attrs={"class": "form-control"}),
+            "first_name": forms.TextInput(attrs={"autocomplete": "given-name"}),
+            "last_name": forms.TextInput(attrs={"autocomplete": "family-name"}),
+            "email": forms.EmailInput(attrs={"autocomplete": "email"}),
         }
 
     def clean_email(self) -> str:

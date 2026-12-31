@@ -1,0 +1,11 @@
+{# Annonces du propriétaire, communes au tableau de bord et au profil. #}
+<section class="stack" aria-labelledby="mes-annonces">
+    <h2 id="mes-annonces">Mes annonces</h2>
+    {% if properties %}
+        <ul class="list">{% for property in properties %}{% include "components/_owner_row.html" %}{% endfor %}</ul>
+        {% include "components/_pagination.html" %}
+    {% else %}
+        {% url 'properties:create' as create_url %}
+        {% include "components/_empty_state.html" with title="Publiez votre premier bien" text="Quelques photos, un prix, une description : votre annonce est en ligne aussitôt." url=create_url label="Publier une annonce" %}
+    {% endif %}
+</section>

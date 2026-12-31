@@ -16,4 +16,3 @@ staticfiles/
 .coverage
 htmlcov/
 logs/
-theme/static_src/node_modules/

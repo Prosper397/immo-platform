@@ -1,0 +1,21 @@
+{# Ligne de gestion d'une annonce pour son propriétaire. Paramètre : property. #}
+<li class="list__item list__item--media">
+    <div class="list__media">{% include "components/_media.html" %}</div>
+    <div class="list__content">
+        <div class="cluster">{% include "components/_badge.html" with show_status=True %}</div>
+        <h3 class="list__title"><a href="{{ property.get_absolute_url }}">{{ property.title }}</a></h3>
+        <p class="text-muted">{{ property.get_property_type_display }} à {{ property.city }}, {{ property.surface }} m²</p>
+        {% include "components/_price.html" %}
+    </div>
+    <div class="list__actions">
+        <a href="{% url 'properties:update' property.pk %}" class="btn btn--ghost">
+            {% include "components/_icon.html" with name="edit" %} Modifier
+            <span class="visually-hidden">« {{ property.title }} »</span>
+        </a>
+        <a href="{% url 'properties:delete' property.pk %}" class="btn btn--danger btn--icon" title="Supprimer"
+           aria-label="Supprimer « {{ property.title }} »"
+           data-confirm="L'annonce « {{ property.title }} », ses photos et les messages reçus seront supprimés définitivement.">
+            {% include "components/_icon.html" with name="trash" %}
+        </a>
+    </div>
+</li>

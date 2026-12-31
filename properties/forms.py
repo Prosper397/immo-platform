@@ -35,9 +35,31 @@ class PropertyForm(forms.ModelForm):
             "city",
             "is_published",
         ]
-        widgets = {
-            "description": forms.Textarea(attrs={"rows": 4}),
+        labels = {
+            "title": "Titre de l'annonce",
+            "description": "Description",
+            "transaction_type": "Transaction",
+            "property_type": "Type de bien",
+            "price": "Prix (FCFA)",
+            "surface": "Surface (m²)",
+            "rooms": "Pièces",
+            "bedrooms": "Chambres",
+            "bathrooms": "Salles de bain",
+            "address": "Adresse",
+            "city": "Ville",
+            "is_published": "Publier l'annonce",
         }
+        help_texts = {"surface": ""}
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 6}),
+        }
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        """Affiche un prix entier : le franc CFA n'a pas de centimes en usage."""
+        super().__init__(*args, **kwargs)
+        price = self.initial.get("price")
+        if price is not None and price == int(price):
+            self.initial["price"] = int(price)
 
     def clean_price(self) -> Decimal:
         """
@@ -102,7 +124,7 @@ class PropertyFilterForm(forms.Form):
         label="Type de bien",
     )
     max_price = forms.DecimalField(
-        required=False, min_value=0, max_digits=12, decimal_places=2, label="Prix maximum"
+        required=False, min_value=0, max_digits=12, decimal_places=2, label="Prix max. (FCFA)"
     )
     sort = forms.ChoiceField(required=False, choices=SORT_CHOICES, label="Tri")
 
@@ -110,6 +132,27 @@ class PropertyFilterForm(forms.Form):
         """Retourne uniquement les critères renseignés et valides."""
         self.is_valid()
         return {name: value for name, value in self.cleaned_data.items() if value not in ("", None)}
+
+    def active_filters(self) -> list[dict[str, object]]:
+        """
+        Critères actifs à afficher, hors tri.
+
+        ``removal`` alimente la balise ``querystring`` : le lien retire ce
+        critère et revient à la première page.
+        """
+        filters = []
+        for name, value in self.valid_filters().items():
+            if name == "sort":
+                continue
+            field = self.fields[name]
+            if isinstance(field, forms.ChoiceField):
+                value = dict(field.choices)[value]
+            elif isinstance(value, Decimal):
+                value = f"{value:,.0f}".replace(",", "\u202f")
+            filters.append(
+                {"label": field.label, "value": value, "removal": {name: None, "page": None}}
+            )
+        return filters
 
 
 class PropertyImageForm(forms.ModelForm):
@@ -125,13 +168,8 @@ class PropertyImageForm(forms.ModelForm):
             "is_main": "Photo principale",
         }
         widgets = {
-            "image": forms.ClearableFileInput(
-                attrs={
-                    "class": "file-input file-input-bordered w-full",
-                    "accept": "image/jpeg,image/png,image/webp",
-                }
-            ),
-            "is_main": forms.CheckboxInput(attrs={"class": "checkbox checkbox-primary"}),
+            # FileInput simple : l'aperçu et la suppression sont dans le template.
+            "image": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
         }
 
 
@@ -145,6 +183,8 @@ PropertyImageFormSet = forms.inlineformset_factory(
     max_num=6,
     validate_max=True,
     can_delete=True,
+    # Rien à supprimer sur un emplacement encore vide.
+    can_delete_extra=False,
 )
 
 

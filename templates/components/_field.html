@@ -1,0 +1,18 @@
+{# Champ complet : libellé, contrôle, aide, erreurs. Paramètre : field. #}
+{# L'identifiant des erreurs est celui que Django place dans aria-describedby. #}
+{% if field.widget_type == 'checkbox' %}
+    <div class="field field--check">
+        {{ field }}
+        <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{{ field.errors|join:" " }}</p>{% endif %}
+    </div>
+{% else %}
+    <div class="field">
+        <label class="field__label" for="{{ field.id_for_label }}">
+            {{ field.label }}{% if not field.field.required and not hide_optional %} <span class="field__optional">(facultatif)</span>{% endif %}
+        </label>
+        {{ field }}
+        {% if field.help_text %}<div class="field__help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+        {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{{ field.errors|join:" " }}</p>{% endif %}
+    </div>
+{% endif %}

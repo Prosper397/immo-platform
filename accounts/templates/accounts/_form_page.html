@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{# Gabarit des formulaires de compte : titre, champs, bouton, lien annexe. #}
+{% block main %}
+    <div class="container container--narrow section">
+        <div class="card card--accent">
+            <div class="card__body">
+                <h1>{% block heading %}{% endblock %}</h1>
+                {% block intro %}{% endblock %}
+                <form method="post" class="stack">
+                    {% csrf_token %}
+                    {% include "components/_form.html" %}
+                    <div class="card__actions">
+                        <button type="submit" class="btn btn--primary">{% block submit %}{% endblock %}</button>
+                        {% block secondary_action %}{% endblock %}
+                    </div>
+                </form>
+                {% block outro %}{% endblock %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

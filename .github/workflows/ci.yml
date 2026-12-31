@@ -81,18 +81,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: theme/static_src/package-lock.json
-
-      - name: Construire le CSS Tailwind
-        working-directory: theme/static_src
-        run: |
-          npm ci --prefer-offline --no-audit
-          npm run build
-
       - name: Vérifier la configuration Django
         run: python manage.py check
 

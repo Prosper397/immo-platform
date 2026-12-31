@@ -1,0 +1,9 @@
+{# Erreurs générales puis tous les champs d'un formulaire. Paramètre : form. #}
+{% if form.non_field_errors %}
+    <div class="notice notice--error" role="alert">
+        {% include "components/_icon.html" with name="alert" %}
+        <p>{{ form.non_field_errors|join:" " }}</p>
+    </div>
+{% endif %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}{% include "components/_field.html" %}{% endfor %}

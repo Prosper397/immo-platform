@@ -1,0 +1,10 @@
+{# Photo principale à ratio fixe. Paramètres : property, eager (photo visible dès l'ouverture). #}
+{% with url=property.main_image %}
+    <div class="media{% if not url %} media--empty{% endif %}">
+        {% if url %}
+            <img src="{{ url }}" alt="" width="800" height="600" {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+        {% else %}
+            <span>Photo à venir</span>
+        {% endif %}
+    </div>
+{% endwith %}

@@ -60,6 +60,3 @@ MIDDLEWARE = [
 ]
 
 INTERNAL_IPS = ["127.0.0.1"]
-
-# Chemin npm sous Windows — surchargeable via NPM_BIN_PATH (ex. "npm" sous Linux).
-NPM_BIN_PATH = config("NPM_BIN_PATH", default=r"C:\Program Files\nodejs\npm.cmd")

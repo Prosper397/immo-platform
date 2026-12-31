@@ -1,270 +1,118 @@
 {% extends "base.html" %}
-{% load humanize %}
 
-{% block title %}{{ property.title }} — Immo Platform{% endblock %}
+{% block title %}{{ property.title }} | Immo Platform{% endblock %}
+{% block meta_description %}{{ property.get_property_type_display }} de {{ property.surface }} m² à {{ property.city }}. {{ property.description|truncatechars:110 }}{% endblock %}
 
 {% block content %}
-
-    <!-- ============================================================
-         FIL D'ARIANE
-    ============================================================ -->
-    <nav aria-label="Fil d'ariane" class="mb-4">
-        <ul class="flex flex-wrap items-center gap-2 text-sm">
-            <li>
-                <a href="{% url 'properties:home' %}" class="link link-hover">
-                    <i class="fa-solid fa-house"></i> Accueil
-                </a>
-            </li>
-            <li><span class="text-base-content/60">/</span></li>
-            <li>
-                <a href="{% url 'properties:list' %}" class="link link-hover">Annonces</a>
-            </li>
-            <li><span class="text-base-content/60">/</span></li>
-            <li class="text-base-content/70">{{ property.title|truncatechars:40 }}</li>
-        </ul>
+    <nav aria-label="Fil d'Ariane">
+        <ol class="breadcrumb">
+            <li><a href="{% url 'properties:home' %}">Accueil</a></li>
+            <li><a href="{% url 'properties:list' %}">Annonces</a></li>
+            <li aria-current="page">{{ property.title|truncatechars:40 }}</li>
+        </ol>
     </nav>
 
-    <div class="grid gap-8 lg:grid-cols-3">
-
-        <!-- ============================================================
-             COLONNE PRINCIPALE
-        ============================================================ -->
-        <div class="lg:col-span-2">
-
-            <!-- En-tête annonce -->
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
-                <div>
-                    <h1 class="text-3xl font-bold mb-1">{{ property.title }}</h1>
-                    <p class="text-base-content/70 mb-0">
-                        <i class="fa-solid fa-location-dot text-primary"></i>
-                        {{ property.address }}, {{ property.city }}
-                    </p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <span class="badge badge-{% if property.transaction_type == 'location' %}info{% else %}success{% endif %}">
-                        <i class="fa-solid fa-tag"></i> {{ property.get_transaction_type_display }}
-                    </span>
-                    {% if property.is_published %}
-                        <span class="badge badge-success">
-                            <i class="fa-solid fa-circle-check"></i> Publiée
-                        </span>
+    <header class="page-header">
+        <div class="stack stack--sm">
+            <div class="cluster">{% include "components/_badge.html" %}</div>
+            <h1>{{ property.title }}</h1>
+            <p class="cluster text-muted">{% include "components/_icon.html" with name="pin" %} {{ property.address }}, {{ property.city }}</p>
+        </div>
+        {% if user.is_authenticated %}
+            <form method="post" action="{% url 'properties:favorite_toggle' property.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--ghost">
+                    {% if is_favorite %}
+                        {% include "components/_icon.html" with name="heart-filled" %} Retirer des favoris
                     {% else %}
-                        <span class="badge badge-warning">
-                            <i class="fa-solid fa-eye-slash"></i> Brouillon
-                        </span>
+                        {% include "components/_icon.html" with name="heart" %} Ajouter aux favoris
                     {% endif %}
-                </div>
-            </div>
+                </button>
+            </form>
+        {% else %}
+            <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="btn btn--ghost">{% include "components/_icon.html" with name="heart" %} Ajouter aux favoris</a>
+        {% endif %}
+    </header>
 
-            <!-- Favori -->
-            {% if user.is_authenticated %}
-                <form method="post" action="{% url 'properties:favorite_toggle' property.pk %}" class="mb-4">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-ghost" aria-pressed="{{ is_favorite|yesno:'true,false' }}">
-                        <i class="fa-{{ is_favorite|yesno:'solid,regular' }} fa-heart text-primary" aria-hidden="true"></i>
-                        {{ is_favorite|yesno:"Retirer des favoris,Ajouter aux favoris" }}
-                    </button>
-                </form>
-            {% else %}
-                <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="btn btn-ghost mb-4">
-                    <i class="fa-regular fa-heart text-primary" aria-hidden="true"></i> Ajouter aux favoris
-                </a>
-            {% endif %}
-
-            <!-- Image principale -->
-            {% if property.main_image %}
-                <div class="mb-6">
-                    <img src="{{ property.main_image }}" id="main-image"
-                        class="w-full h-96 object-cover rounded-2xl shadow-xl"
-                        alt="{{ property.title }}">
-                    {% if property.images.all.count > 1 %}
-                        <div class="flex flex-wrap gap-3 mt-4">
-                            {% for img in property.images.all %}
-                                <img src="{{ img.image.url }}"
-                                    class="h-20 w-20 object-cover rounded-xl cursor-pointer ring-2 ring-transparent hover:ring-primary transition"
-                                    onclick="document.getElementById('main-image').src = '{{ img.image.url }}'"
-                                    alt="{{ property.title }}">
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                </div>
-            {% else %}
-                <div class="mb-6 h-96 bg-base-200 rounded-2xl flex items-center justify-center">
-                    <i class="fa-solid fa-image text-4xl text-base-content/50"></i>
-                </div>
-            {% endif %}
-
-            <!-- Bloc métadonnées -->
-            <div class="card bg-base-100 shadow-xl mb-4">
-                <div class="card-body">
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                        <div>
-                            <i class="fa-solid fa-ruler-combined text-2xl text-primary"></i>
-                            <div class="font-bold text-lg mt-1">{{ property.surface }} m²</div>
-                            <div class="text-sm text-base-content/60">Surface</div>
-                        </div>
-                        <div>
-                            <i class="fa-solid fa-door-open text-2xl text-primary"></i>
-                            <div class="font-bold text-lg mt-1">{{ property.rooms }}</div>
-                            <div class="text-sm text-base-content/60">Pièces</div>
-                        </div>
-                        <div>
-                            <i class="fa-solid fa-bed text-2xl text-primary"></i>
-                            <div class="font-bold text-lg mt-1">{{ property.bedrooms }}</div>
-                            <div class="text-sm text-base-content/60">Chambres</div>
-                        </div>
-                        <div>
-                            <i class="fa-solid fa-bath text-2xl text-primary"></i>
-                            <div class="font-bold text-lg mt-1">{{ property.bathrooms }}</div>
-                            <div class="text-sm text-base-content/60">Salle(s) de bain</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Description -->
-            <div class="card bg-base-100 shadow-xl mb-4">
-                <div class="card-header">
-                    <h2 class="card-title text-lg">
-                        <i class="fa-solid fa-align-left text-primary mr-2"></i> Description
-                    </h2>
-                </div>
-                <div class="card-body">
-                    <p class="mb-0">{{ property.description|linebreaks }}</p>
-                </div>
-            </div>
-
-            <!-- Infos complémentaires -->
-            <div class="card bg-base-100 shadow-xl mb-4">
-                <div class="card-header">
-                    <h2 class="card-title text-lg">
-                        <i class="fa-solid fa-circle-info text-primary mr-2"></i> Informations
-                    </h2>
-                </div>
-                <div class="card-body">
-                    <div class="grid gap-2">
-                        <div>
-                            <strong><i class="fa-solid fa-house text-primary"></i> Type de bien :</strong>
-                            {{ property.get_property_type_display }}
-                        </div>
-                        <div>
-                            <strong><i class="fa-solid fa-tag text-primary"></i> Transaction :</strong>
-                            {{ property.get_transaction_type_display }}
-                        </div>
-                        <div>
-                            <strong><i class="fa-solid fa-location-dot text-primary"></i> Adresse :</strong>
-                            {{ property.address }}
-                        </div>
-                        <div>
-                            <strong><i class="fa-solid fa-city text-primary"></i> Ville :</strong>
-                            {{ property.city }}
-                        </div>
-                        <div>
-                            <strong><i class="fa-solid fa-calendar-plus text-primary"></i> Publiée le :</strong>
-                            {{ property.created_at|date:"d/m/Y" }}
-                        </div>
-                        <div>
-                            <strong><i class="fa-solid fa-calendar-check text-primary"></i> Mise à jour :</strong>
-                            {{ property.updated_at|date:"d/m/Y" }}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Actions propriétaire -->
-            {% if user.is_authenticated and user == property.owner %}
-                <div class="flex flex-wrap gap-2 mb-4">
-                    <a href="{% url 'properties:update' property.pk %}" class="btn btn-warning">
-                        <i class="fa-solid fa-pen"></i> Modifier
-                    </a>
-                    <a href="{% url 'properties:delete' property.pk %}" class="btn btn-error">
-                        <i class="fa-solid fa-trash"></i> Supprimer
-                    </a>
-                    <a href="{% url 'accounts:profile' %}" class="btn btn-neutral">
-                        <i class="fa-solid fa-arrow-left"></i> Mes annonces
-                    </a>
-                </div>
-            {% endif %}
-
-        </div>
-
-        <!-- ============================================================
-             SIDEBAR (prix + contact)
-        ============================================================ -->
-        <div class="lg:col-span-1">
-
-            <div class="sticky top-24">
-
-                <!-- Prix -->
-                <div class="card bg-base-100 shadow-xl mb-3">
-                    <div class="card-body text-center">
-                        <p class="text-base-content/60 text-sm mb-1">Prix</p>
-                        <p class="text-3xl font-bold text-primary mb-0">
-                            {{ property.price|floatformat:0|intcomma }} FCFA
-                        </p>
-                        {% if property.transaction_type == 'location' %}
-                            <p class="text-sm text-base-content/60 mb-0">par mois</p>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- Propriétaire -->
-                <div class="card bg-base-100 shadow-xl mb-3">
-                    <div class="card-body">
-                        <p class="text-base-content/60 text-sm mb-2">
-                            <i class="fa-solid fa-user-tie"></i> Propriétaire
-                        </p>
-                        <p class="font-bold mb-0">
-                            <i class="fa-solid fa-circle-user"></i>
-                            {{ property.owner.username }}
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Formulaire de contact -->
-                <div class="card bg-base-100 shadow-xl">
-                    <div class="card-header">
-                        <h2 class="card-title text-lg">
-                            <i class="fa-solid fa-paper-plane text-primary mr-2"></i> Contacter le propriétaire
-                        </h2>
-                    </div>
-                    <div class="card-body">
-
-                        {% if user.is_authenticated and user == property.owner %}
-                            <p class="text-base-content/70 small mb-0">
-                                <i class="fa-solid fa-circle-info"></i>
-                                C'est votre annonce. Vous ne pouvez pas vous contacter vous-même.
-                            </p>
-                        {% else %}
-                            <form method="post" action="{{ property.get_absolute_url }}">
-                                {% csrf_token %}
-                                {% if contact_form.non_field_errors %}
-                                    <div class="alert alert-error">{{ contact_form.non_field_errors }}</div>
-                                {% endif %}
-                                {% for field in contact_form %}
-                                    <div class="mb-3">
-                                        <label class="label" for="{{ field.id_for_label }}">
-                                            {{ field.label }}
-                                        </label>
-                                        {{ field }}
-                                        {% if field.errors %}
-                                            <p class="label-text text-error">{{ field.errors|first }}</p>
-                                        {% endif %}
-                                    </div>
+    <div class="split">
+        <div class="stack">
+            {% with photos=property.images.all %}
+                {% if photos %}
+                    <div class="gallery" data-gallery>
+                        <a class="gallery__main" href="{{ photos.0.image.url }}" aria-label="Agrandir la photo">
+                            <div class="media"><img src="{{ photos.0.image.url }}" alt="{{ property.title }}, photo 1" width="1280" height="800" fetchpriority="high"></div>
+                        </a>
+                        {% if photos|length > 1 %}
+                            <div class="gallery__thumbs">
+                                {% for photo in photos %}
+                                    <a class="gallery__thumb" href="{{ photo.image.url }}" data-alt="{{ property.title }}, photo {{ forloop.counter }}" aria-label="Afficher la photo {{ forloop.counter }}" {% if forloop.first %}aria-current="true"{% endif %}>
+                                        <div class="media"><img src="{{ photo.image.url }}" alt="" width="160" height="120" loading="lazy" decoding="async"></div>
+                                    </a>
                                 {% endfor %}
-                                <button type="submit" class="btn btn-primary w-100">
-                                    <i class="fa-solid fa-paper-plane"></i> Envoyer
-                                </button>
-                            </form>
+                            </div>
                         {% endif %}
-
                     </div>
-                </div>
+                {% else %}
+                    {% include "components/_media.html" %}
+                {% endif %}
+            {% endwith %}
 
-            </div>
+            <ul class="feature-list" aria-label="Caractéristiques">
+                <li class="feature-list__item">{% include "components/_icon.html" with name="area" %}<span class="feature-list__value">{{ property.surface }} m²</span><span class="text-muted">Surface</span></li>
+                {% if property.property_type != 'terrain' %}
+                    <li class="feature-list__item">{% include "components/_icon.html" with name="door" %}<span class="feature-list__value">{{ property.rooms }}</span><span class="text-muted">Pièce{{ property.rooms|pluralize }}</span></li>
+                    <li class="feature-list__item">{% include "components/_icon.html" with name="bed" %}<span class="feature-list__value">{{ property.bedrooms }}</span><span class="text-muted">Chambre{{ property.bedrooms|pluralize }}</span></li>
+                    <li class="feature-list__item">{% include "components/_icon.html" with name="bath" %}<span class="feature-list__value">{{ property.bathrooms }}</span><span class="text-muted">Salle{{ property.bathrooms|pluralize }} de bain</span></li>
+                {% endif %}
+            </ul>
 
+            <section class="stack stack--sm" aria-labelledby="description-title">
+                <h2 id="description-title">Description</h2>
+                <div class="prose">{{ property.description|linebreaks }}</div>
+            </section>
+
+            <section class="stack stack--sm" aria-labelledby="info-title">
+                <h2 id="info-title">Informations</h2>
+                <dl class="details">
+                    <div class="details__row"><dt>Type de bien</dt><dd>{{ property.get_property_type_display }}</dd></div>
+                    <div class="details__row"><dt>Transaction</dt><dd>{{ property.get_transaction_type_display }}</dd></div>
+                    <div class="details__row"><dt>Adresse</dt><dd>{{ property.address }}, {{ property.city }}</dd></div>
+                    <div class="details__row"><dt>Publiée le</dt><dd>{{ property.created_at|date:"j F Y" }}</dd></div>
+                    <div class="details__row"><dt>Mise à jour le</dt><dd>{{ property.updated_at|date:"j F Y" }}</dd></div>
+                </dl>
+            </section>
         </div>
 
+        <aside class="split__aside card card--accent" id="contact" aria-label="Prix et contact">
+            <div class="card__body">
+                <div>{% include "components/_price.html" with large=True %}</div>
+                {% if user == property.owner %}
+                    <p class="text-muted">C'est votre annonce. Les demandes des visiteurs arrivent dans votre messagerie.</p>
+                    <a href="{% url 'properties:update' property.pk %}" class="btn btn--primary">{% include "components/_icon.html" with name="edit" %} Modifier l'annonce</a>
+                    <a href="{% url 'properties:delete' property.pk %}" class="btn btn--danger" data-confirm="L'annonce « {{ property.title }} », ses photos et les messages reçus seront supprimés définitivement.">{% include "components/_icon.html" with name="trash" %} Supprimer</a>
+                {% else %}
+                    <h2 class="card__title">Écrire à {{ property.owner.get_full_name|default:property.owner.username }}</h2>
+                    <form method="post" action="{{ property.get_absolute_url }}#contact" class="stack stack--sm">
+                        {% csrf_token %}
+                        {% include "components/_form.html" with form=contact_form %}
+                        <button type="submit" class="btn btn--accent btn--block">{% include "components/_icon.html" with name="send" %} Envoyer le message</button>
+                    </form>
+                {% endif %}
+            </div>
+        </aside>
     </div>
 
+    <dialog class="modal modal--photo" id="photo-modal" aria-label="Photo agrandie">
+        <button type="button" class="btn btn--icon modal__close" data-close aria-label="Fermer">{% include "components/_icon.html" with name="close" %}</button>
+        <img src="data:," alt="">
+    </dialog>
+{% endblock %}
+
+{% block before_footer %}
+    {% if user != property.owner %}
+        <div class="action-bar">
+            {% include "components/_price.html" %}
+            <a href="#contact" class="btn btn--accent">Contacter</a>
+        </div>
+    {% endif %}
 {% endblock %}

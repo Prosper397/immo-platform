@@ -1,113 +1,20 @@
 {% extends "base.html" %}
-{% load humanize %}
 
-{% block title %}Dashboard — Immo Platform{% endblock %}
+{% block title %}Tableau de bord | Immo Platform{% endblock %}
 
 {% block content %}
-
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 class="text-3xl font-bold mb-0">
-            <i class="fa-solid fa-gauge-high text-primary mr-2"></i> Dashboard
-        </h1>
-        <a href="{% url 'properties:create' %}" class="btn btn-primary">
-            <i class="fa-solid fa-circle-plus"></i><span>Publier une annonce</span>
-        </a>
-    </div>
-
-    <!-- STATISTIQUES -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div class="card bg-base-100 shadow-xl">
-            <div class="card-body text-center">
-                <i class="fa-solid fa-house text-3xl text-primary"></i>
-                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ total_count }}</h3>
-                <p class="text-base-content/70 small mb-0">Annonces</p>
+    <header class="page-header">
+        <h1>Bonjour {{ user.first_name|default:user.username }}</h1>
+        <a href="{% url 'properties:create' %}" class="btn btn--primary">{% include "components/_icon.html" with name="plus" %} Publier une annonce</a>
+    </header>
+    <div class="stack">
+        {% include "accounts/_stats.html" %}
+        {% if messages_count %}
+            <div class="notice">
+                {% include "components/_icon.html" with name="mail" %}
+                <p>{{ messages_count }} message{{ messages_count|pluralize }} attend{{ messages_count|pluralize:",ent" }} votre réponse. <a href="{% url 'contacts:list' %}?filter=unread">Ouvrir la messagerie</a></p>
             </div>
-        </div>
-        <div class="card bg-base-100 shadow-xl">
-            <div class="card-body text-center">
-                <i class="fa-solid fa-circle-check text-3xl text-success"></i>
-                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ published_count }}</h3>
-                <p class="text-base-content/70 small mb-0">Publiées</p>
-            </div>
-        </div>
-        <div class="card bg-base-100 shadow-xl">
-            <div class="card-body text-center">
-                <i class="fa-solid fa-eye-slash text-3xl text-warning"></i>
-                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ draft_count }}</h3>
-                <p class="text-base-content/70 small mb-0">Brouillons</p>
-            </div>
-        </div>
-        <div class="card bg-base-100 shadow-xl">
-            <div class="card-body text-center">
-                <i class="fa-solid fa-inbox text-3xl text-info"></i>
-                <h3 class="mt-2 mb-0 text-2xl font-bold">{{ messages_count }}</h3>
-                <p class="text-base-content/70 small mb-0">Messages non lus</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- MESSAGES NON LUS -->
-    <div class="mb-8">
-        <h2 class="text-2xl font-bold mb-4">
-            <i class="fa-solid fa-inbox text-primary mr-2"></i> Derniers messages
-        </h2>
-        <a href="{% url 'contacts:list' %}" class="card bg-base-100 shadow-xl hover:shadow-2xl transition">
-            <div class="card-body flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <i class="fa-solid fa-envelope text-3xl text-primary"></i>
-                    <div>
-                        <h3 class="text-lg font-semibold mb-0">{{ messages_count }} message{{ messages_count|pluralize }} non lu{{ messages_count|pluralize }}</h3>
-                        <p class="text-base-content/70 small mb-0">Consultez votre boîte de réception.</p>
-                    </div>
-                </div>
-                <i class="fa-solid fa-arrow-right text-primary text-2xl"></i>
-            </div>
-        </a>
-    </div>
-
-    <!-- ANNONCES RÉCENTES -->
-    <div>
-        <h2 class="text-2xl font-bold mb-4">
-            <i class="fa-solid fa-house text-primary mr-2"></i> Mes annonces
-        </h2>
-        {% if properties %}
-        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {% for p in properties %}
-            <div class="card bg-base-100 shadow-xl">
-                {% if p.main_image %}
-                    <figure>
-                        <img src="{{ p.main_image }}" class="h-56 w-full object-cover" alt="{{ p.title }}">
-                    </figure>
-                {% endif %}
-                <div class="card-body">
-                    <span class="badge badge-{% if p.transaction_type == 'location' %}info{% else %}success{% endif %} mb-2">
-                        <i class="fa-solid fa-tag"></i> {{ p.get_transaction_type_display }}
-                    </span>
-                    <h3 class="card-title text-lg">{{ p.title }}</h3>
-                    <p class="text-base-content/70 mb-1">
-                        <i class="fa-solid fa-location-dot text-primary"></i> {{ p.city }}
-                    </p>
-                    <p class="text-xl font-bold text-primary mt-3 mb-0">{{ p.price|floatformat:0|intcomma }} FCFA</p>
-                </div>
-                <div class="card-actions justify-end">
-                    <a href="{{ p.get_absolute_url }}" class="btn btn-primary btn-sm">
-                        <i class="fa-solid fa-eye"></i> Voir le détail
-                    </a>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="card bg-base-100 shadow-xl">
-            <div class="card-body text-center py-10">
-                <i class="fa-solid fa-house text-4xl text-base-content/50 mb-3"></i>
-                <h3 class="text-xl font-bold mb-2">Aucune annonce pour le moment</h3>
-                <a href="{% url 'properties:create' %}" class="btn btn-primary mt-3">
-                    <i class="fa-solid fa-circle-plus"></i><span>Publier une annonce</span>
-                </a>
-            </div>
-        </div>
         {% endif %}
+        {% include "accounts/_properties.html" %}
     </div>
-
 {% endblock %}

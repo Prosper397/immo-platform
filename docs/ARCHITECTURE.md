@@ -6,8 +6,8 @@ Document de référence pour comprendre les choix techniques du projet.
 
 Immo Platform est une application Django **server-rendered** (pas de SPA, pas
 d'API REST pour l'instant). Le rendu HTML est assuré par Django Templates,
-stylé avec Tailwind CSS v4 + daisyUI. Les interactions dynamiques sont limitées
-à des formulaires HTML classiques et à quelques POST (favoris, messages).
+stylé par un design system CSS natif (section 8). Les interactions reposent sur
+des formulaires HTML classiques, enrichis par un petit fichier JavaScript.
 
 ```text
 Navigateur
@@ -18,7 +18,7 @@ Nginx (prod) ──► /static/, /media/ (fichiers)
    ▼
 Gunicorn ──► Django (URLs → Views → Services / Selectors → ORM → PostgreSQL)
                               │
-                              ├── Templates + Tailwind/daisyUI
+                              ├── Templates + CSS natif
                               └── /health/ (DB + cache)
 ```
 
@@ -33,8 +33,8 @@ PostgreSQL.
 | `accounts` | Inscription, connexion, déconnexion, profil, dashboard. |
 | `contacts` | Boîte de réception des demandes de contact. |
 | `config` | Settings par environnement, URLs racine, healthcheck, WSGI/ASGI. |
-| `theme` | Intégration django-tailwind, template de démonstration. |
-| `templates` (racine) | `base.html`, navbar, footer, pages d'erreur. |
+| `templates` (racine) | `base.html`, composants réutilisables, pages d'erreur. |
+| `static` | Design system CSS, JavaScript, polices, icônes. |
 
 Les modèles métier principaux vivent dans `properties` :
 
@@ -173,7 +173,36 @@ avec compression et cache long pour les fichiers versionnés. Nginx sert
 directement `/static/` et `/media/` pour éviter de faire transiter les fichiers
 par Gunicorn ; `gzip_static on` réutilise les `.gz` générés par WhiteNoise.
 
-## 8. Sécurité
+## 8. Front-end : design system CSS natif
+
+Le front-end utilise un design system CSS natif organisé en 5 couches (tokens, base, components, utilities, main), conformément à l'architecture cible du cours. Aucun framework CSS externe n'est utilisé : cela évite une dépendance Node dans un projet Python, garantit la maîtrise totale du rendu visuel et supprime le bug de compilation CSS constaté avec Tailwind.
+
+| Fichier (`static/css/`) | Rôle |
+|---|---|
+| `tokens.css` | Seules valeurs brutes : couleurs, typographie, espacements, ombres. |
+| `base.css` | Polices, remise à zéro, éléments HTML, focus. |
+| `components.css` | Blocs BEM : bouton, carte, champ, menu, modale, galerie. |
+| `utilities.css` | Mise en page : grille, pile, conteneur. |
+| `main.css` | Point d'entrée : ordre des couches `@layer` et imports. |
+
+Le front est à 100 % en CSS natif : **il ne reste aucune commande de build**. Le
+navigateur reçoit les fichiers du dépôt, versionnés par `collectstatic` en
+production.
+
+- **Direction visuelle** : résidence contemporaine ouest-africaine. Ivoire, vert
+  profond, terracotta et laiton ; un motif de claustra sert de signature.
+- **`@layer`** fixe la priorité entre les fichiers, sans surenchère de
+  spécificité.
+- **Composants de gabarit** (`templates/components/`) : une carte ou un champ
+  s'écrit à un seul endroit.
+- **Amélioration progressive** : menus en `<details>`, modales en `<dialog>`.
+  Sans JavaScript, la suppression passe par une page de confirmation.
+- **Accessibilité** : contrastes AA testés, focus visible, navigation au clavier,
+  `prefers-reduced-motion` respecté.
+- **Aucun appel à un tiers** : polices (licence OFL) et icônes sont hébergées
+  localement.
+
+## 9. Sécurité
 
 - `SECRET_KEY` vient de l'environnement ; la production refuse de démarrer si
   elle est absente, courte ou réservée au développement.
@@ -190,7 +219,7 @@ par Gunicorn ; `gzip_static on` réutilise les `.gz` générés par WhiteNoise.
   un logement.
 - Les erreurs 500 sont envoyées aux admins et journalisées.
 
-## 9. Observabilité
+## 10. Observabilité
 
 - **`/health/`** : vérifie `SELECT 1` sur la base et un aller-retour cache.
   Retourne 200 ou 503, sans détail sensible.
@@ -201,10 +230,10 @@ par Gunicorn ; `gzip_static on` réutilise les `.gz` générés par WhiteNoise.
   `django.security`.
 - **Gunicorn** : logs stdout/stderr collectés par journald.
 
-## 10. Tests
+## 11. Tests
 
 - Tests organisés par app : `properties/tests/`, `accounts/tests/`,
-  `contacts/tests/`, plus `tests/test_health.py`.
+  `contacts/tests/`, plus `tests/` pour les tests transverses.
 - Couverture fonctionnelle : modèles, managers, formulaires, vues, services,
   permissions, favoris, contact, healthcheck.
 - Isolation : aucun test n'écrit dans `media/`. `conftest.py` donne à chaque
@@ -212,10 +241,13 @@ par Gunicorn ; `gzip_static on` réutilise les `.gz` générés par WhiteNoise.
   `manage.py test`, qui ignore conftest.
 - Données de test partagées dans `tests/factories.py`.
 - Exécution locale : `pytest -q` ou `python manage.py test`.
-- CI : PostgreSQL 16, build Tailwind, `manage.py check`, `pytest`, contrôle des
+- `tests/test_design_system.py` contrôle le CSS servi : couches présentes, aucune
+  classe ni icône orpheline, contrastes AA, aucune dépendance Node. Les tests de
+  vues ne dépendent d'aucune classe CSS.
+- CI : PostgreSQL 16, `manage.py check`, `pytest`, contrôle des
   migrations et audit `pip-audit`.
 
-## 11. Déploiement
+## 12. Déploiement
 
 Topologie cible sur Ubuntu 22.04 :
 
@@ -229,7 +261,7 @@ Nginx (80/443, TLS Certbot, static + media)
 
 Le guide détaillé est dans [`deploy/README.md`](../deploy/README.md).
 
-## 12. Choix assumés et évolutions
+## 13. Choix assumés et évolutions
 
 Choix actuels :
 

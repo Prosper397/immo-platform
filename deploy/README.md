@@ -31,14 +31,6 @@ sudo apt update
 sudo apt install -y python3.12 python3.12-venv python3.12-dev
 ```
 
-### Node.js 20+
-
-```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-node --version   # >= 20
-```
-
 ### PostgreSQL 16
 
 ```bash
@@ -66,16 +58,12 @@ cd /var/www/immo-platform
 
 > Adapter l'URL du dépôt. Le dossier doit appartenir à `immo`, groupe `www-data`.
 
-## 3. Dépendances Python et assets
+## 3. Dépendances Python
 
 ```bash
 sudo -u immo python3.12 -m venv /var/www/immo-platform/venv
 sudo -u immo /var/www/immo-platform/venv/bin/pip install --upgrade pip
 sudo -u immo /var/www/immo-platform/venv/bin/pip install -r /var/www/immo-platform/requirements.txt
-
-cd /var/www/immo-platform/theme/static_src
-sudo -u immo npm ci
-sudo -u immo npm run build
 
 # Dossiers inscriptibles par le service (uploads + logs rotatifs)
 sudo -u immo mkdir -p /var/www/immo-platform/media /var/www/immo-platform/logs

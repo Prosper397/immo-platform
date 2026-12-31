@@ -1,62 +1,83 @@
 {% extends "base.html" %}
 
+{% block title %}{% if object %}Modifier l'annonce{% else %}Publier une annonce{% endif %} | Immo Platform{% endblock %}
+
 {% block content %}
+    <header class="page-header">
+        <div>
+            <h1>{% if object %}Modifier l'annonce{% else %}Publier une annonce{% endif %}</h1>
+            <p class="page-header__lead">{% if object %}{{ object.title }}{% else %}Vous pourrez tout modifier après la publication.{% endif %}</p>
+        </div>
+    </header>
 
-    <h1 class="text-3xl font-bold mb-6">
-        <i class="fa-solid fa-{% if object %}pen-to-square{% else %}circle-plus{% endif %} text-primary mr-2"></i>
-        {% if object %}Modifier l'annonce{% else %}Publier une annonce{% endif %}
-    </h1>
+    <form method="post" enctype="multipart/form-data" class="stack">
+        {% csrf_token %}
+        {% if form.errors or image_formset.total_error_count %}
+            <div class="notice notice--error" role="alert">
+                {% include "components/_icon.html" with name="alert" %}
+                <p>L'annonce n'est pas encore enregistrée. Corrigez les champs signalés ci-dessous, puis choisissez à nouveau vos photos.</p>
+            </div>
+        {% endif %}
 
-    <form method="post" enctype="multipart/form-data" class="card bg-base-100 shadow-xl">
-        <div class="card-body">
-            {% csrf_token %}
-            {{ form.as_p }}
+        <section class="card card--accent" aria-labelledby="form-bien">
+            <div class="card__body">
+                <h2 class="card__title" id="form-bien">Le bien</h2>
+                {% include "components/_field.html" with field=form.title %}
+                {% include "components/_field.html" with field=form.description %}
+                <div class="form-grid">
+                    {% include "components/_field.html" with field=form.transaction_type %}
+                    {% include "components/_field.html" with field=form.property_type %}
+                    {% include "components/_field.html" with field=form.price %}
+                </div>
+                <div class="form-grid">
+                    {% include "components/_field.html" with field=form.surface %}
+                    {% include "components/_field.html" with field=form.rooms %}
+                    {% include "components/_field.html" with field=form.bedrooms %}
+                    {% include "components/_field.html" with field=form.bathrooms %}
+                </div>
+                <div class="form-grid">
+                    {% include "components/_field.html" with field=form.address %}
+                    {% include "components/_field.html" with field=form.city %}
+                </div>
+            </div>
+        </section>
 
-                <div class="divider"><i class="fa-solid fa-images text-primary"></i> Photos (max 6)</div>
+        <section class="card" aria-labelledby="form-photos">
+            <div class="card__body">
+                <h2 class="card__title" id="form-photos">Photos</h2>
+                <p class="text-muted">Six au maximum, en JPEG, PNG ou WebP, 5 Mo chacune. La position GPS est effacée à l'enregistrement.</p>
                 {{ image_formset.management_form }}
-
                 {% if image_formset.non_form_errors %}
-                    <div class="alert alert-error mb-3">
-                        <i class="fa-solid fa-circle-exclamation"></i>
-                        <span>{{ image_formset.non_form_errors|striptags }}</span>
-                    </div>
+                    <div class="notice notice--error" role="alert"><p>{{ image_formset.non_form_errors|join:" " }}</p></div>
                 {% endif %}
-
-                <div class="grid gap-3 mb-3">
+                <div class="grid">
                     {% for image_form in image_formset %}
-                        <div class="border border-base-300 rounded-box p-3">
-                            {% for hidden in image_form.hidden_fields %}{{ hidden }}{% endfor %}
-                            {% for field in image_form.visible_fields %}
-                                <div class="form-control mb-2">
-                                    <label class="label cursor-pointer justify-start gap-3" for="{{ field.id_for_label }}">
-                                        {% if field.name == "is_main" or field.name == "DELETE" %}
-                                            {{ field }}
-                                            <span class="label-text">{{ field.label }}</span>
-                                        {% else %}
-                                            <span class="label-text">{{ field.label }}</span>
-                                        {% endif %}
-                                    </label>
-                                    {% if field.name != "is_main" and field.name != "DELETE" %}
-                                        {{ field }}
-                                    {% endif %}
-                                    {% if field.errors %}
-                                        <span class="text-error text-sm">{{ field.errors|striptags }}</span>
-                                    {% endif %}
-                                </div>
-                            {% endfor %}
-                        </div>
+                        <fieldset class="photo-field">
+                            <legend class="visually-hidden">Photo {{ forloop.counter }}</legend>
+                            <div class="media{% if not image_form.instance.pk %} media--empty{% endif %}">
+                                {% if image_form.instance.pk %}
+                                    <img src="{{ image_form.initial.image.url }}" alt="Photo {{ forloop.counter }} actuelle" width="800" height="600" loading="lazy">
+                                {% else %}
+                                    <span>Photo {{ forloop.counter }}</span>
+                                {% endif %}
+                            </div>
+                            {% include "components/_form.html" with form=image_form hide_optional=True %}
+                        </fieldset>
                     {% endfor %}
                 </div>
-
-            <div class="flex flex-wrap gap-2 mt-4">
-                <button type="submit" class="btn btn-success">
-                    <i class="fa-solid fa-floppy-disk"></i> Enregistrer
-                </button>
-                <a href="{% url 'properties:list' %}" class="btn btn-neutral">
-                    <i class="fa-solid fa-xmark"></i> Annuler
-                </a>
             </div>
-        </div>
-    </form>
+        </section>
 
+        <section class="card" aria-labelledby="form-publication">
+            <div class="card__body">
+                <h2 class="card__title" id="form-publication">Publication</h2>
+                {% include "components/_field.html" with field=form.is_published %}
+                <p class="text-muted">Sans cette option, l'annonce reste un brouillon que vous seul pouvez voir.</p>
+                <div class="card__actions">
+                    <button type="submit" class="btn btn--primary">{% if object %}Enregistrer les modifications{% else %}Enregistrer l'annonce{% endif %}</button>
+                    <a href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'accounts:dashboard' %}{% endif %}" class="btn btn--ghost">Annuler</a>
+                </div>
+            </div>
+        </section>
+    </form>
 {% endblock %}

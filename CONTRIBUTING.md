@@ -3,7 +3,6 @@
 ## Prérequis
 
 - Python 3.12+
-- Node.js (Tailwind CSS v4 + daisyUI)
 - Git
 
 ## Installation
@@ -17,13 +16,9 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Le CSS Tailwind se construit dans `theme/static_src` :
-
-```powershell
-cd theme/static_src
-npm ci
-npm run build
-```
+Le CSS est natif : modifier un fichier de `static/css/` suffit, sans compilation.
+Une nouvelle couleur ou un nouvel espacement se déclare dans `tokens.css`, un
+composant dans `components.css`.
 
 ## Environnement
 
@@ -62,7 +57,7 @@ Règles :
 
 - Message à l'impératif, en anglais, sans point final.
 - Un commit = un changement cohérent.
-- Ne jamais committer `venv/`, `node_modules/`, `db.sqlite3` ou les fichiers media.
+- Ne jamais committer `venv/`, `db.sqlite3` ou les fichiers media.
 
 ## Tests
 
@@ -97,8 +92,8 @@ Avec GNU Make : `make lint`, `make format`, `make audit`, `make test`,
 - `properties/` : annonces, images, favoris, formulaires, managers, services.
 - `accounts/` : authentification, profil, dashboard.
 - `contacts/` : demandes de contact.
-- `tests/` : tests transverses (healthcheck).
-- `templates/` : templates globaux (base, navbar, footer).
-- `theme/` : intégration Tailwind/daisyUI.
+- `tests/` : tests transverses (healthcheck, design system).
+- `templates/` : templates globaux et composants réutilisables.
+- `static/` : design system CSS natif, JavaScript, polices et images.
 - `deploy/` : Nginx + guide VPS.
 - `systemd/` : service Gunicorn.

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{# Confirmation sans JavaScript ; avec JavaScript, la modale évite ce détour. #}
+{% block title %}Confirmer la suppression | Immo Platform{% endblock %}
+
+{% block main %}
+    <div class="container container--narrow section">
+        <div class="card card--accent">
+            <form method="post" class="card__body">
+                {% csrf_token %}
+                <h1 class="card__title">Supprimer définitivement ?</h1>
+                <p>{% block consequence %}{% endblock %}</p>
+                <div class="card__actions">
+                    <a href="{% block cancel_url %}{% endblock %}" class="btn btn--ghost">Annuler</a>
+                    <button type="submit" class="btn btn--danger">Supprimer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

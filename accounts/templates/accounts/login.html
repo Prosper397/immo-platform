@@ -1,29 +1,5 @@
-{% extends "base.html" %}
-
-{% block title %}Connexion — Immo Platform{% endblock %}
-
-{% block content %}
-
-    <div class="flex justify-center mt-4">
-        <div class="card bg-base-100 shadow-xl w-full max-w-md">
-            <div class="card-body">
-                <div class="text-center mb-4">
-                    <i class="fa-solid fa-right-to-bracket text-4xl text-primary mb-3"></i>
-                    <h1 class="text-2xl font-bold">Connexion</h1>
-                </div>
-                <form method="post">
-                    {% csrf_token %}
-                    {{ form.as_p }}
-                    <button type="submit" class="btn btn-primary w-100 mt-3">
-                        <i class="fa-solid fa-lock-open"></i> Se connecter
-                    </button>
-                </form>
-                <p class="text-center mt-4 mb-0">
-                    Pas de compte ?
-                    <a href="{% url 'accounts:register' %}" class="link link-hover">S'inscrire</a>
-                </p>
-            </div>
-        </div>
-    </div>
-
-{% endblock %}
+{% extends "accounts/_form_page.html" %}
+{% block title %}Connexion | Immo Platform{% endblock %}
+{% block heading %}Content de vous revoir{% endblock %}
+{% block submit %}Se connecter{% endblock %}
+{% block outro %}<p>Pas encore de compte ? <a href="{% url 'accounts:register' %}">Créer un compte</a></p>{% endblock %}

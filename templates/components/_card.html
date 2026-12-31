@@ -1,0 +1,28 @@
+{# Carte d'annonce. Paramètres : property, favorite_next (affiche « Retirer » et revient à cette URL). #}
+<article class="property-card">
+    <div class="property-card__badges">{% include "components/_badge.html" %}</div>
+    {% include "components/_media.html" %}
+    <div class="property-card__body">
+        <h3 class="property-card__title"><a href="{{ property.get_absolute_url }}">{{ property.title }}</a></h3>
+        <p class="property-card__place">{{ property.get_property_type_display }} à {{ property.city }}</p>
+        <ul class="specs">
+            <li>{% include "components/_icon.html" with name="area" %} {{ property.surface }} m²</li>
+            {% if property.property_type != 'terrain' %}
+                <li>{% include "components/_icon.html" with name="door" %} {{ property.rooms }} pièce{{ property.rooms|pluralize }}</li>
+                <li>{% include "components/_icon.html" with name="bed" %} {{ property.bedrooms }} ch.</li>
+            {% endif %}
+        </ul>
+    </div>
+    <div class="property-card__footer">
+        {% include "components/_price.html" %}
+        {% if favorite_next %}
+            <form class="property-card__action" method="post" action="{% url 'properties:favorite_toggle' property.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ favorite_next }}">
+                <button type="submit" class="btn btn--ghost btn--icon" aria-label="Retirer « {{ property.title }} » des favoris" title="Retirer des favoris">
+                    {% include "components/_icon.html" with name="heart-filled" %}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</article>

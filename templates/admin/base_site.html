@@ -1,0 +1,38 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{# L'administration garde l'ergonomie de Django, aux couleurs du design system. #}
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <style>
+        :root {
+            --primary: var(--green-700);
+            --secondary: var(--green-800);
+            --accent: var(--brass-300);
+            --header-bg: var(--green-800);
+            --header-color: var(--ivory-100);
+            --header-link-color: var(--ivory-100);
+            --header-branding-color: var(--brass-300);
+            --breadcrumbs-bg: var(--green-700);
+            --button-bg: var(--green-700);
+            --button-hover-bg: var(--green-800);
+            --default-button-bg: var(--green-800);
+            --default-button-hover-bg: var(--green-900);
+            --delete-button-bg: var(--red-700);
+            --link-fg: var(--green-700);
+            --link-hover-color: var(--terracotta-600);
+        }
+        /* Mode sombre de l'admin, choisi ou hérité du système : liens en laiton clair. */
+        html[data-theme="dark"] {
+            --link-fg: var(--brass-300);
+            --link-hover-color: var(--ivory-100);
+        }
+        @media (prefers-color-scheme: dark) {
+            html:not([data-theme="light"]) {
+                --link-fg: var(--brass-300);
+                --link-hover-color: var(--ivory-100);
+            }
+        }
+    </style>
+{% endblock %}

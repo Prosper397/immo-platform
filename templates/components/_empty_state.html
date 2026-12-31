@@ -1,0 +1,7 @@
+{# État vide. Paramètres : title, text, url et label (action facultative). #}
+<div class="empty-state card">
+    <div class="empty-state__art" aria-hidden="true"></div>
+    <h2>{{ title }}</h2>
+    <p>{{ text }}</p>
+    {% if url %}<a href="{{ url }}" class="btn btn--primary">{{ label }}</a>{% endif %}
+</div>

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{# Gabarit commun aux pages d'erreur. #}
+{% block content %}
+    <div class="empty-state">
+        <p class="empty-state__code" aria-hidden="true">{% block code %}{% endblock %}</p>
+        <h1>{% block heading %}{% endblock %}</h1>
+        <p>{% block explanation %}{% endblock %}</p>
+        <div class="cluster">
+            <a href="{% url 'properties:home' %}" class="btn btn--primary">Revenir à l'accueil</a>
+            <a href="{% url 'properties:list' %}" class="btn btn--ghost">Voir les annonces</a>
+        </div>
+    </div>
+{% endblock %}

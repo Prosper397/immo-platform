@@ -1,0 +1,7 @@
+{# Badges d'une annonce. Paramètres : property, show_status (affiche publiée / brouillon). #}
+<span class="badge {% if property.transaction_type == 'location' %}badge--rent{% else %}badge--sale{% endif %}">{{ property.get_transaction_type_display }}</span>
+{% if not property.is_published %}
+    <span class="badge badge--draft">Brouillon</span>
+{% elif show_status %}
+    <span class="badge badge--published">Publiée</span>
+{% endif %}

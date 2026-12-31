@@ -1,83 +1,28 @@
 {% extends "base.html" %}
 
-{% block title %}Message de {{ contact.name }} — Immo Platform{% endblock %}
+{% block title %}Message de {{ contact.name }} | Immo Platform{% endblock %}
 
-{% block content %}
-
-    <a href="{% url 'contacts:list' %}" class="btn btn-ghost btn-sm mb-4">
-        <i class="fa-solid fa-arrow-left"></i> Retour aux messages
-    </a>
-
-    <div class="card bg-base-100 shadow-xl">
-        <div class="card-header">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <h1 class="card-title text-lg mb-0">
-                    <i class="fa-solid fa-envelope-open-text text-primary mr-2"></i>
-                    Message de {{ contact.name }}
-                </h1>
-                <small class="text-base-content/60">{{ contact.created_at|date:"d/m/Y H:i" }}</small>
-            </div>
-        </div>
-
-        <div class="card-body">
-
-            <div class="grid gap-4 md:grid-cols-2 mb-4">
-                <div>
-                    <p class="mb-1">
-                        <strong><i class="fa-solid fa-user text-primary"></i> Nom :</strong>
-                        {{ contact.name }}
-                    </p>
-                    <p class="mb-1">
-                        <strong><i class="fa-solid fa-envelope text-primary"></i> Email :</strong>
-                        <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>
-                    </p>
-                    {% if contact.phone %}
-                        <p class="mb-1">
-                            <strong><i class="fa-solid fa-phone text-primary"></i> Téléphone :</strong>
-                            <a href="tel:{{ contact.phone }}">{{ contact.phone }}</a>
-                        </p>
-                    {% endif %}
-                </div>
-                <div>
-                    <p class="mb-1">
-                        <strong><i class="fa-solid fa-house text-primary"></i> Annonce :</strong>
-                        <a href="{{ contact.property.get_absolute_url }}">{{ contact.property.title }}</a>
-                    </p>
-                    <p class="mb-1">
-                        <strong><i class="fa-solid fa-location-dot text-primary"></i> Ville :</strong>
-                        {{ contact.property.city }}
-                    </p>
-                    <p class="mb-0">
-                        <strong><i class="fa-solid fa-tag text-primary"></i> Prix :</strong>
-                        {{ contact.property.price|floatformat:0 }} FCFA
-                    </p>
+{% block main %}
+    <div class="container container--narrow section stack">
+        <p><a href="{% url 'contacts:list' %}">Retour aux messages</a></p>
+        <article class="card card--accent">
+            <div class="card__body">
+                <header class="stack stack--sm">
+                    <h1>{{ contact.name }}</h1>
+                    <p class="text-muted">Le {{ contact.created_at|date:"j F Y à H:i" }}, à propos de <a href="{{ contact.property.get_absolute_url }}">{{ contact.property.title }}</a></p>
+                </header>
+                <div class="prose">{{ contact.message|linebreaks }}</div>
+                <dl class="details">
+                    <div class="details__row"><dt>Email</dt><dd>{{ contact.email }}</dd></div>
+                    {% if contact.phone %}<div class="details__row"><dt>Téléphone</dt><dd>{{ contact.phone }}</dd></div>{% endif %}
+                    <div class="details__row"><dt>Annonce</dt><dd>{% include "components/_price.html" with property=contact.property %}</dd></div>
+                </dl>
+                <div class="card__actions">
+                    <a href="mailto:{{ contact.email }}?subject={{ contact.property.title|urlencode }}" class="btn btn--primary">{% include "components/_icon.html" with name="mail" %} Répondre par email</a>
+                    {% if contact.phone %}<a href="tel:{{ contact.phone }}" class="btn btn--ghost">{% include "components/_icon.html" with name="phone" %} Appeler</a>{% endif %}
+                    <a href="{% url 'contacts:delete' contact.pk %}" class="btn btn--danger" data-confirm="Le message de {{ contact.name }} sera supprimé.">{% include "components/_icon.html" with name="trash" %} Supprimer</a>
                 </div>
             </div>
-
-            <div class="border-t border-base-300 my-4"></div>
-
-            <h2 class="text-lg font-semibold mb-2">
-                <i class="fa-solid fa-comment-dots text-primary mr-2"></i> Message
-            </h2>
-            <div class="bg-base-200 rounded-2xl p-4">
-                {{ contact.message|linebreaks }}
-            </div>
-
-            <div class="flex flex-wrap gap-2 mt-6">
-                <a href="mailto:{{ contact.email }}?subject=Re: {{ contact.property.title }}" class="btn btn-primary">
-                    <i class="fa-solid fa-reply"></i> Répondre par email
-                </a>
-                {% if contact.phone %}
-                    <a href="tel:{{ contact.phone }}" class="btn btn-success">
-                        <i class="fa-solid fa-phone"></i> Appeler
-                    </a>
-                {% endif %}
-                <a href="{% url 'contacts:delete' contact.pk %}" class="btn btn-error">
-                    <i class="fa-solid fa-trash"></i> Supprimer
-                </a>
-            </div>
-
-        </div>
+        </article>
     </div>
-
 {% endblock %}

@@ -1,0 +1,20 @@
+{# Messages Django. role="alert" interrompt la lecture d'écran, "status" attend une pause. #}
+{% if messages %}
+    <div class="toasts">
+        {% for message in messages %}
+            <div class="toast toast--{{ message.level_tag }}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">
+                {% if message.level_tag == 'success' %}
+                    {% include "components/_icon.html" with name="check" %}
+                {% elif message.level_tag == 'error' or message.level_tag == 'warning' %}
+                    {% include "components/_icon.html" with name="alert" %}
+                {% else %}
+                    {% include "components/_icon.html" with name="info" %}
+                {% endif %}
+                <p>{{ message }}</p>
+                <button type="button" class="toast__close" aria-label="Fermer ce message">
+                    {% include "components/_icon.html" with name="close" %}
+                </button>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

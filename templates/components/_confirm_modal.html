@@ -1,0 +1,12 @@
+{# Modale de suppression partagée ; app.js y place le texte et l'adresse du lien cliqué. #}
+<dialog class="modal" id="confirm-modal" aria-labelledby="confirm-title">
+    <form method="post" class="stack">
+        {% csrf_token %}
+        <h2 id="confirm-title">Supprimer définitivement ?</h2>
+        <p data-confirm-text></p>
+        <div class="cluster">
+            <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+            <button type="submit" class="btn btn--danger">Supprimer</button>
+        </div>
+    </form>
+</dialog>

@@ -4,10 +4,9 @@
 ![Django](https://img.shields.io/badge/Django-6.1-092E20?logo=django&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)
 
 Plateforme de location et de vente d'appartements, studios, villas et terrains.
-Application Django server-rendered avec Tailwind CSS v4 + daisyUI, prête pour
+Application Django server-rendered avec un design system CSS natif, prête pour
 un déploiement VPS (Gunicorn + Nginx + PostgreSQL + WhiteNoise).
 
 > Remplacer `your-org/immo-platform` dans le badge CI par le chemin réel du
@@ -22,7 +21,7 @@ un déploiement VPS (Gunicorn + Nginx + PostgreSQL + WhiteNoise).
 - Favoris utilisateur, tableau de bord et gestion du profil.
 - Demandes de contact avec validation email et notification au propriétaire.
 - Administration Django personnalisée.
-- Interface responsive daisyUI, thème personnalisé.
+- Interface responsive et accessible (AA), design system CSS natif sur mesure.
 
 ## Stack
 
@@ -31,7 +30,7 @@ un déploiement VPS (Gunicorn + Nginx + PostgreSQL + WhiteNoise).
 | Python | 3.12 |
 | Django | 6.1 |
 | Base de données | SQLite (dev) / PostgreSQL 16 (prod) |
-| CSS | Tailwind CSS v4 + daisyUI 5 via django-tailwind |
+| CSS | 100 % natif, sans framework ni compilation |
 | Serveur | Gunicorn + Nginx (prod) |
 | Statiques | WhiteNoise + `CompressedManifestStaticFilesStorage` |
 | Supervision | Sentry (optionnel), `/health/`, logs rotatifs |
@@ -41,7 +40,6 @@ un déploiement VPS (Gunicorn + Nginx + PostgreSQL + WhiteNoise).
 ## Prérequis
 
 - Python 3.12+
-- Node.js 20+ et npm
 - Git
 - PostgreSQL 16 **optionnel** en local (Docker fourni), SQLite suffit pour démarrer
 - Docker + Docker Compose **optionnel** (PostgreSQL + Redis de développement)
@@ -75,22 +73,9 @@ cp .env.example .env
 (SQLite, email console). `DJANGO_SETTINGS_MODULE=config.settings.dev` est la
 valeur par défaut de `manage.py`.
 
-### 3. Construire le CSS
+Le CSS est natif : aucune commande de build n'est nécessaire.
 
-```bash
-cd theme/static_src
-npm ci
-npm run build
-cd ../..
-```
-
-Pour développer le CSS en continu :
-
-```bash
-cd theme/static_src && npm run dev
-```
-
-### 4. Base de données et démarrage
+### 3. Base de données et démarrage
 
 ```bash
 python manage.py migrate
@@ -136,7 +121,6 @@ Redis est démarré en parallèle pour les évolutions futures (Celery/cache).
 | `SENTRY_TRACES_SAMPLE_RATE` | `0.0` | Taux d'échantillonnage des traces |
 | `SECURE_SSL_REDIRECT` | `True` (prod) | Redirection HTTPS (désactivable en test) |
 | `SECURE_HSTS_SECONDS` | `31536000` (prod) | Durée HSTS |
-| `NPM_BIN_PATH` | chemin Windows | Chemin de npm pour django-tailwind |
 
 La liste complète et commentée se trouve dans `.env.example`.
 
@@ -180,7 +164,7 @@ python manage.py makemigrations --check --dry-run
 La CI GitHub Actions exécute quatre jobs :
 
 1. **lint** — ruff + black.
-2. **test** — pytest sur PostgreSQL 16, avec build Tailwind.
+2. **test** — pytest sur PostgreSQL 16.
 3. **migrations** — échec si une migration manque.
 4. **security** — `pip-audit` sur les dépendances de production.
 
@@ -210,10 +194,14 @@ immo-platform/
 │   └── templates/properties/
 ├── accounts/                # authentification, profil, dashboard
 ├── contacts/                # demandes de contact
-├── theme/static_src/        # source Tailwind + daisyUI
-├── templates/               # base, navbar, footer, erreurs
-├── static/                  # CSS custom
-├── tests/                   # tests transverses (healthcheck)
+├── templates/               # base, pages d'erreur
+│   └── components/          # navbar, carte, champ, badge, pagination…
+├── static/
+│   ├── css/                 # tokens, base, components, utilities, main
+│   ├── js/app.js            # améliorations progressives
+│   ├── fonts/               # Fraunces et Manrope (licence OFL)
+│   └── img/                 # icônes, motif claustra, illustration
+├── tests/                   # tests transverses (healthcheck, design system)
 ├── systemd/immo.service     # service Gunicorn
 ├── deploy/                  # nginx.conf + guide de déploiement
 ├── .github/workflows/ci.yml # CI GitHub Actions
