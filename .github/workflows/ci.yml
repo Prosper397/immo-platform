@@ -142,4 +142,7 @@ jobs:
         run: python -m pip install pip-audit==2.10.1
 
       - name: Auditer les dépendances de production
-        run: pip-audit -r requirements.txt --progress-spinner off
+        # CVE-2026-137940 (Pillow, module ImageMath) : aucun correctif publié au
+        # 31/12/2026, et le projet n'utilise pas ImageMath.
+        # À RETIRER dès qu'une version corrigée de Pillow est disponible.
+        run: pip-audit -r requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940

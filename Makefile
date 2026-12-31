@@ -37,8 +37,9 @@ format:
 	ruff check . --fix
 	black .
 
+# Même exception que la CI (voir .github/workflows/ci.yml), à retirer avec elle.
 audit:
-	pip-audit -r requirements.txt --progress-spinner off
+	pip-audit -r requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940
 
 prod-check:
 	$(PYTHON) manage.py check --deploy --settings=$(SETTINGS_PROD)
