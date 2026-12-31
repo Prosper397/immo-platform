@@ -7,11 +7,12 @@ PYTHON ?= python
 SETTINGS_DEV := config.settings.dev
 SETTINGS_PROD := config.settings.prod
 
-.PHONY: help dev test lint format audit prod-check collectstatic migrate db-up db-down db-logs
+.PHONY: help dev seed test lint format audit prod-check collectstatic migrate db-up db-down db-logs
 
 help:
 	@echo "Cibles disponibles :"
 	@echo "  make dev           Lance le serveur de développement"
+	@echo "  make seed          Crée les données de démonstration (dev)"
 	@echo "  make test          Lance la suite de tests"
 	@echo "  make lint          Vérifie ruff + black"
 	@echo "  make format        Corrige ruff + formate avec black"
@@ -25,6 +26,9 @@ help:
 
 dev:
 	$(PYTHON) manage.py runserver --settings=$(SETTINGS_DEV)
+
+seed:
+	$(PYTHON) manage.py seed_demo --settings=$(SETTINGS_DEV)
 
 test:
 	$(PYTHON) -m pytest -q

@@ -247,7 +247,32 @@ production.
 - CI : PostgreSQL 16, `manage.py check`, `pytest`, contrôle des
   migrations et audit `pip-audit`.
 
-## 12. Déploiement
+## 12. Données de démonstration
+
+`python manage.py seed_demo` remplit une base avec des annonces crédibles. Le code
+est réparti selon les mêmes responsabilités que le reste du projet :
+
+| Module | Rôle |
+|---|---|
+| `properties/demo/catalog.py` | Décrit les données, sans base ni fichier. |
+| `properties/demo/pictures.py` | Dessine les photos en mémoire. |
+| `properties/demo/seeder.py` | Écrit en base et sur le disque. |
+| `management/commands/seed_demo.py` | Options et affichage. |
+
+- **Idempotence** : le catalogue est déterministe, l'annonce n° 7 est toujours la
+  même. Elle est reconnue par son propriétaire et son titre, donc sans colonne
+  technique ni migration.
+- **Tout ou rien** : une transaction couvre la base. En cas d'échec, seuls les
+  fichiers écrits par l'exécution en cours sont supprimés. Le signal
+  `post_delete` ne peut pas effacer de photo valide, car il agit dans
+  `transaction.on_commit`, jamais exécuté après un rollback.
+- **Photos** : elles passent par la même validation et la même conversion que
+  celles d'un utilisateur.
+- **Sécurité** : refus par défaut si `DEBUG=False`, mot de passe aléatoire absent
+  des journaux, emails en `.example` (domaine réservé), arrêt avant toute écriture
+  si un identifiant appartient à un vrai compte.
+
+## 13. Déploiement
 
 Topologie cible sur Ubuntu 22.04 :
 
@@ -261,7 +286,7 @@ Nginx (80/443, TLS Certbot, static + media)
 
 Le guide détaillé est dans [`deploy/README.md`](../deploy/README.md).
 
-## 13. Choix assumés et évolutions
+## 14. Choix assumés et évolutions
 
 Choix actuels :
 

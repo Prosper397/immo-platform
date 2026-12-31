@@ -85,6 +85,30 @@ python manage.py runserver
 
 Ouvrir <http://127.0.0.1:8000/>.
 
+### Données de démonstration (optionnel)
+
+```bash
+python manage.py seed_demo              # 24 annonces, 8 comptes, photos, favoris, messages
+python manage.py seed_demo --count 40   # complète jusqu'à 40 annonces
+```
+
+La commande affiche **une seule fois** le mot de passe généré pour les comptes
+démo. Exemples d'identifiants : `ama.mensah` (propriétaire), `komlan.dossou`
+(visiteur).
+
+| Option | Rôle |
+|---|---|
+| `--count` | Nombre total d'annonces à garantir (1 à 500). Un nombre plus petit ne supprime rien. |
+| `--password` | **Développement uniquement.** Choisit le mot de passe de tous les comptes démo, y compris existants. |
+| `--allow-production` | Autorise l'exécution si `DEBUG=False`. Incompatible avec `--password`. |
+
+`--password` reste visible dans l'historique du terminal : ne pas y mettre un mot
+de passe réel, et ne jamais l'écrire dans un script commité.
+
+Relancer la commande ne duplique ni n'écrase rien. Une annonce est reconnue par
+son propriétaire et son titre : si elle a été supprimée ou renommée, elle est
+recréée.
+
 ### PostgreSQL local (optionnel)
 
 ```bash
@@ -131,6 +155,7 @@ Avec GNU Make :
 | Commande | Effet |
 |---|---|
 | `make dev` | Serveur de développement |
+| `make seed` | Données de démonstration (24 annonces) |
 | `make test` | Suite de tests (pytest) |
 | `make lint` | `ruff check .` + `black --check .` |
 | `make format` | Correction ruff + formatage black |
@@ -187,6 +212,8 @@ immo-platform/
 │   ├── services.py          # écritures et règles métier
 │   ├── images.py            # validation et normalisation des photos
 │   ├── permissions.py       # accès réservé au propriétaire
+│   ├── demo/                # catalogue, photos et écriture des données démo
+│   ├── management/commands/ # seed_demo
 │   ├── forms.py             # formulaires + formset images
 │   ├── views.py
 │   ├── migrations/
